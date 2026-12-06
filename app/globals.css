@@ -211,36 +211,70 @@
 
 /* Marketing motion */
 @keyframes drift-a {
-  0%, 100% { transform: translate(0, 0); }
-  38% { transform: translate(24px, 18px); }
-  70% { transform: translate(-16px, 10px); }
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  38% {
+    transform: translate(24px, 18px);
+  }
+  70% {
+    transform: translate(-16px, 10px);
+  }
 }
 @keyframes drift-b {
-  0%, 100% { transform: translate(-10px, 4px); }
-  22% { transform: translate(48px, -16px); }
-  60% { transform: translate(10px, 22px); }
+  0%,
+  100% {
+    transform: translate(-10px, 4px);
+  }
+  22% {
+    transform: translate(48px, -16px);
+  }
+  60% {
+    transform: translate(10px, 22px);
+  }
 }
 @keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
 }
 @keyframes marquee-left {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 @keyframes marquee-right {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 @keyframes spin-slow {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes bar-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 @keyframes blink {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
 }
 
 @layer utilities {
@@ -271,7 +305,13 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
   .mask-fade-x {
-    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 10%,
+      #000 90%,
+      transparent
+    );
   }
 }
 
@@ -285,12 +325,22 @@
   }
 }
 @keyframes draw-line {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @keyframes pop-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.96); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Amplify Authenticator in the site's paper and ink */
@@ -324,7 +374,8 @@
   --amplify-components-button-link-hover-background-color: var(--paper-deep);
   --amplify-components-button-link-hover-color: var(--foreground);
   --amplify-components-fieldcontrol-border-radius: 10px;
-  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 1px var(--foreground);
+  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 1px
+    var(--foreground);
   --amplify-components-tabs-item-active-border-color: var(--foreground);
   --amplify-components-tabs-item-active-color: var(--foreground);
   --amplify-components-tabs-item-color: var(--muted-foreground);
@@ -339,4 +390,33 @@
 .fd-auth [data-amplify-authenticator] [data-amplify-router] {
   width: 100%;
   border: 0;
+}
+/* Page links switch between sign in and sign up, so drop Amplify's tabs */
+.fd-auth [data-amplify-authenticator] .amplify-tabs__list {
+  display: none;
+}
+.fd-auth [data-amplify-authenticator] [data-amplify-form] {
+  padding: 1.25rem 1.25rem 1rem;
+}
+.fd-auth [data-amplify-authenticator] .amplify-field__description {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--ink-faint);
+}
+.fd-auth [data-amplify-authenticator] .amplify-label {
+  color: var(--foreground);
+  font-weight: 500;
+  font-size: 14px;
+}
+.fd-auth [data-amplify-authenticator] .amplify-input::placeholder {
+  color: #9a958c;
+}
+.fd-auth [data-amplify-authenticator] .amplify-button--link {
+  font-size: 14px;
+}
+.fd-auth [data-amplify-authenticator] .amplify-tabs__panel {
+  padding: 0;
+}
+.fd-auth [data-amplify-authenticator] [data-amplify-footer] {
+  padding-bottom: 0.75rem;
 }

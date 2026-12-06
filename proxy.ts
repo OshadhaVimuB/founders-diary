@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchAuthSession } from "aws-amplify/auth/server";
 import { runWithAmplifyServerContext } from "@/lib/amplify/server";
+import { safeNext } from "@/lib/amplify/redirect";
 
-// Signed-out visitors to app routes go to /login and come back after
+const authPages = new Set(["/login", "/signup"]);
+
+// Gates app routes, and sends signed-in visitors past the auth pages
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next();
   const signedIn = await runWithAmplifyServerContext({
@@ -16,13 +19,20 @@ export async function proxy(request: NextRequest) {
       }
     },
   });
-  if (signedIn) return response;
+  const { pathname, searchParams } = request.nextUrl;
 
+  if (authPages.has(pathname)) {
+    if (!signedIn) return response;
+    const next = safeNext(searchParams.get("next"));
+    return NextResponse.redirect(new URL(next, request.url));
+  }
+
+  if (signedIn) return response;
   const login = new URL("/login", request.url);
-  login.searchParams.set("next", request.nextUrl.pathname);
+  login.searchParams.set("next", pathname);
   return NextResponse.redirect(login);
 }
 
 export const config = {
-  matcher: ["/diary/:path*"],
+  matcher: ["/diary/:path*", "/login", "/signup"],
 };
