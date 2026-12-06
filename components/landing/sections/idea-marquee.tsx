@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const rowA = [
-  "Campus laundry pickup",
+  "AI meeting notes app",
   "B2B invoicing tool",
   "Price rise for a café",
   "Climbing gym franchise",

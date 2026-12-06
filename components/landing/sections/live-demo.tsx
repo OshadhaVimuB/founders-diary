@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowUp, Coffee, GraduationCap, Shirt } from "lucide-react";
+import { ArrowUp, Coffee, GraduationCap, Mic } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { cta } from "@/lib/site";
@@ -19,10 +19,10 @@ const MAX_CHARS = 600;
 
 const starters = [
   {
-    id: "laundry",
-    label: "Campus laundry",
-    icon: Shirt,
-    text: "Laundry pickup for student halls. £12 a month, unlimited bags, back in 48 hours.",
+    id: "notes",
+    label: "AI meeting notes",
+    icon: Mic,
+    text: "AI meeting notes for agencies. Records calls and sends action items to your tracker. £12 a seat a month.",
   },
   {
     id: "cafe",
@@ -261,7 +261,7 @@ export function LiveDemo() {
           style={{ animation: "drift-b 12000ms ease-in-out infinite" }}
         />
         <Window
-          title="Board meeting · Loop v1"
+          title="Board meeting · Afterword v1"
           className="relative flex h-[600px] w-full max-w-[600px] flex-col"
           bodyClassName="flex min-h-0 flex-1 flex-col p-0"
           aside={

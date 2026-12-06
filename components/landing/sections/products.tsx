@@ -30,18 +30,18 @@ const meetingTabs = [
     label: "Live debate",
     icon: MessagesSquare,
     panel: (
-      <Window title="Board meeting · Loop v1">
+      <Window title="Board meeting · Afterword v1">
         <div className="flex flex-col gap-4">
           <Msg
             seat="ceo"
-            text="Clear pain, clear buyer. Is campus the business, or the first step?"
+            text="Clear pain, crowded market. Why switch from the notes your video tool already writes?"
           />
           <Msg
             seat="cfo"
-            quote="£12 a month, unlimited bags"
-            text="Each pickup costs about £3.10. Two bags a week and you lose money."
+            quote="£12 a seat a month, unlimited calls"
+            text="Each call hour costs about £0.40. Past 30 hours a month, a seat loses money."
           />
-          <You text="@CFO two halls give us a free room for the depot." />
+          <You text="@CFO agencies bill by the hour, so our notes double as timesheets." />
           <p className="flex items-center gap-2 text-[13px]">
             <SeatTile seat="cto" size="xs" />
             <span className="busy">CTO is typing a reply…</span>
@@ -52,7 +52,7 @@ const meetingTabs = [
   },
   {
     id: "mention",
-    label: "@mentions",
+    label: "Mentions",
     icon: AtSign,
     panel: (
       <Window title="Your message">
@@ -126,8 +126,8 @@ const meetingTabs = [
           ))}
         </ul>
         <p className="mt-4 flex items-center gap-2 rounded-lg bg-tint-mint px-3 py-2 text-[13px] text-ink">
-          <TrendingUp className="size-4" /> Your depot answer moved Financials
-          +13
+          <TrendingUp className="size-4" /> Your timesheet answer moved
+          Financials +13
         </p>
       </Window>
     ),
@@ -138,10 +138,10 @@ const meetingTabs = [
     icon: Vote,
     panel: (
       <Window title="Motion recorded · 19:08">
-        <VoteTiles go={2} revise={3} kill={0} />
+        <VoteTiles go={2} revise={4} kill={1} />
         <p className="mt-4 text-[14px] leading-snug text-ink">
-          Revise. Cap bags, add a 24-hour tier, write the privacy plan, then
-          bring it back.
+          Revise. Cap hours per seat, add a consent flow, prove the action items
+          are right, then bring it back.
         </p>
       </Window>
     ),
@@ -185,9 +185,9 @@ const reportTabs = [
     label: "Findings",
     icon: FileSearch,
     panel: (
-      <Window title="Board report · Loop v1">
+      <Window title="Board report · Afterword v1">
         <p className="text-[14px] leading-relaxed text-ink-soft">
-          Loop picks up laundry from student halls.{" "}
+          Afterword writes notes and action items from team calls.{" "}
           <mark className="rounded bg-tint-blush px-0.5 text-ink shadow-[inset_0_-2px_0_var(--seat-cfo)]">
             {evidence?.text}
           </mark>
@@ -272,9 +272,9 @@ const reportTabs = [
       <Window title="Recommendations">
         <ol className="flex flex-col divide-y divide-border">
           {[
-            ["Cap bags at six a month", "High impact · Low effort"],
-            ["Add a 24-hour tier", "High impact · Medium effort"],
-            ["Write the privacy plan", "Medium impact · Low effort"],
+            ["Cap plans at 20 call hours", "High impact · Low effort"],
+            ["Add a consent flow", "High impact · Medium effort"],
+            ["Measure action-item accuracy", "Medium impact · Low effort"],
           ].map(([t, m], i) => (
             <li key={t} className="flex gap-3 py-2.5">
               <span className="font-mono text-[12px] text-ink-faint">
@@ -352,12 +352,12 @@ const diaryTabs = [
     label: "Versions",
     icon: BookOpen,
     panel: (
-      <Window title="Loop · diary">
+      <Window title="Afterword · diary">
         <ol className="flex flex-col gap-3">
           {[
             ["v1", "First pitch", 54, "bg-tint-blush"],
-            ["v2", "Capped bags at six", 63, "bg-tint-butter"],
-            ["v3", "Privacy plan added", 71, "bg-tint-mint"],
+            ["v2", "Capped hours at 20", 63, "bg-tint-butter"],
+            ["v3", "Consent flow added", 71, "bg-tint-mint"],
           ].map(([v, t, s, c]) => (
             <li key={v as string} className="flex items-center gap-3">
               <span
@@ -381,11 +381,11 @@ const diaryTabs = [
     label: "Memory",
     icon: Brain,
     panel: (
-      <Window title="Board meeting · Loop v3">
+      <Window title="Board meeting · Afterword v3">
         <div className="flex flex-col gap-4">
           <Msg
             seat="ceo"
-            text="Last month you said campus was only the first step. Is the city still the plan?"
+            text="Last month you said agencies were only the first step. Are in-house teams still the plan?"
           />
           <Msg
             seat="investor"
@@ -403,9 +403,9 @@ const diaryTabs = [
       <Window title="Commitments from v1">
         <ul className="flex flex-col gap-2.5">
           {[
-            ["Write the privacy plan", true],
-            ["Cap bags per month", true],
-            ["Test a 24-hour tier", false],
+            ["Add a consent flow", true],
+            ["Cap hours per seat", true],
+            ["Measure action-item accuracy", false],
           ].map(([t, done]) => (
             <li
               key={t as string}
@@ -437,7 +437,7 @@ const diaryTabs = [
       <Window title="Rate this finding">
         <Msg
           seat="cmo"
-          text="Your niche is narrower than you think: first-years in catered halls."
+          text="Your niche is narrower than you think: agencies that bill by the hour."
         />
         <div className="mt-4 flex flex-wrap gap-1.5 pl-8">
           {["Useful", "Wrong", "Already knew"].map((r, i) => (

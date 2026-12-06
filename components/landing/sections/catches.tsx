@@ -40,8 +40,8 @@ export function Catches() {
           <span className="text-ink-faint">before your customers do</span>
         </h2>
         <p className="max-w-[300px] text-[15px] text-ink-soft">
-          Findings from one sample meeting on a sample pitch, Loop: laundry
-          pickup for student halls.
+          Findings from one sample meeting on a sample pitch, Afterword: AI
+          meeting notes for agencies.
         </p>
       </div>
 
@@ -56,10 +56,10 @@ export function Catches() {
             Weakness · High confidence
           </p>
           <p className="mt-auto pt-16 font-heading text-[34px] leading-[1.02] tracking-[-0.04em] text-ink">
-            £3.10 a pickup.
+            £0.40 a call hour.
           </p>
           <p className="mt-3 text-[17px] leading-snug text-ink">
-            Unlimited bags at £12 a month loses money past eight pickups.
+            Unlimited calls at £12 a seat loses money past 30 hours a month.
           </p>
           <div className="mt-8">
             <Foot seat="cfo" label="Weakness" />
@@ -70,9 +70,9 @@ export function Catches() {
           className={cn(card, "min-h-[190px] bg-tint-blush md:col-span-2")}
         >
           <p className="text-[22px] leading-tight tracking-[-0.03em] text-ink">
-            Room numbers and payments,
+            Records people who never
             <br />
-            no privacy plan
+            signed up, no consent flow
           </p>
           <div className="mt-6">
             <Foot seat="legal" label="Threat" />
@@ -83,9 +83,9 @@ export function Catches() {
           className={cn(card, "min-h-[190px] bg-tint-mint md:col-span-2")}
         >
           <p className="text-[22px] leading-tight tracking-[-0.03em] text-ink">
-            I&apos;d pay £12 if it&apos;s
+            I&apos;d pay £12 if action items
             <br />
-            back in 24 hours
+            need no editing
           </p>
           <div className="mt-6">
             <Foot seat="customer" label="Opportunity" />
@@ -94,8 +94,8 @@ export function Catches() {
 
         <article className={cn(card, "bg-white md:col-span-4")}>
           <p className="text-[24px] leading-[1.25] tracking-[-0.03em] text-ink sm:text-[28px]">
-            “Clear pain, clear buyer. Is campus the business, or only the first
-            step? Your plan reads like both.”
+            “Clear pain, crowded market. Why would a team switch from the notes
+            their video tool already writes?”
           </p>
           <div className="mt-8">
             <Foot seat="ceo" label="Question" />

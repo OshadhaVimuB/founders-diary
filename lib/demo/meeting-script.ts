@@ -2,21 +2,21 @@ import type { ThreadItem } from "./types";
 
 // Sample pitch used across the landing page (synthetic, labelled as sample)
 export const samplePitch = {
-  name: "Loop",
-  file: "Loop pitch v1.pdf",
-  summary: "Laundry pickup for student halls, £12 a month.",
+  name: "Afterword",
+  file: "Afterword pitch v1.pdf",
+  summary: "AI meeting notes for agencies, £12 a seat a month.",
 };
 
 // Scripted hero meeting; first `initialVisible` items render on the server
 export const meetingScript: ThreadItem[] = [
-  { kind: "divider", id: "d1", label: "Board meeting · Loop v1 · sample" },
+  { kind: "divider", id: "d1", label: "Board meeting · Afterword v1 · sample" },
   {
     kind: "message",
     id: "m1",
     author: "founder",
     time: "19:02",
     sample: true,
-    text: "Laundry pickup for student halls. £12 a month, unlimited bags, back in 48 hours. We launch in two months.",
+    text: "AI meeting notes for agencies. It records calls and sends the action items to your task tracker. £12 a seat a month, unlimited calls. We launch in two months.",
     attachment: { name: samplePitch.file, meta: "PDF · 9 pages" },
   },
   {
@@ -24,7 +24,7 @@ export const meetingScript: ThreadItem[] = [
     id: "m2",
     author: "ceo",
     time: "19:03",
-    text: "Clear pain, clear buyer. Is campus the business, or the first step?",
+    text: "Clear pain, crowded market. Why would a team switch from the notes their video tool already writes?",
   },
   {
     kind: "message",
@@ -32,8 +32,8 @@ export const meetingScript: ThreadItem[] = [
     author: "cfo",
     time: "19:03",
     sample: true,
-    quote: { author: "founder", text: "£12 a month, unlimited bags" },
-    text: "Each pickup costs you about £3.10. Two bags a week and every customer loses you money.",
+    quote: { author: "founder", text: "£12 a seat a month, unlimited calls" },
+    text: "Each call hour costs you about £0.40 to transcribe and summarise. Past 30 hours a month, every seat loses you money.",
     score: { label: "Financials", to: 48 },
   },
   {
@@ -41,28 +41,28 @@ export const meetingScript: ThreadItem[] = [
     id: "m4",
     author: "cto",
     time: "19:04",
-    text: "@CFO cap it at six bags a month and one van route covers three halls. Buildable, but in four months, not two.",
+    text: "@CFO cap it at 20 hours a seat and summarise with a smaller model. Speaker labels on bad audio are hard, so four months, not two.",
   },
   {
     kind: "message",
     id: "m5",
     author: "customer",
     time: "19:04",
-    text: "I'd pay £12 if it's back in 24 hours. 48 is a long time without a hoodie.",
+    text: "I'd pay £12 if the action items land in my tracker without me editing them.",
   },
   {
     kind: "message",
     id: "m6",
     author: "legal",
     time: "19:05",
-    text: "You're holding students' clothes and room numbers. Where's the liability and privacy plan?",
+    text: "You record people who never signed up. Where's the consent flow?",
   },
   {
     kind: "message",
     id: "m7",
     author: "founder",
     time: "19:06",
-    text: "@CFO two halls give us a free room for the depot. No rent.",
+    text: "@CFO agencies bill clients by the hour. We turn calls into timesheets, so they pay for the time saved.",
   },
   {
     kind: "message",
@@ -77,10 +77,10 @@ export const meetingScript: ThreadItem[] = [
     id: "v1",
     time: "19:08",
     go: 2,
-    revise: 3,
-    kill: 0,
+    revise: 4,
+    kill: 1,
     ruling:
-      "Revise. Cap bags, add a 24-hour tier, write the privacy plan, then bring it back.",
+      "Revise. Cap hours per seat, add a consent flow, prove the action items are right, then bring it back.",
   },
 ];
 

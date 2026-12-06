@@ -17,7 +17,7 @@ const pillars: {
     chip: (
       <span className="flex items-center gap-2">
         <FileText className="size-4 text-ink-soft" />
-        Loop pitch v1.pdf · 9 pages
+        Afterword pitch v1.pdf · 9 pages
       </span>
     ),
   },
@@ -30,7 +30,7 @@ const pillars: {
       <span className="flex items-center gap-2">
         <SeatTile seat="cto" size="xs" />
         <span>
-          <b className="font-medium text-seat-cfo">@CFO</b> one van, three halls
+          <b className="font-medium text-seat-cfo">@CFO</b> cap it at 20 hours
         </span>
       </span>
     ),
