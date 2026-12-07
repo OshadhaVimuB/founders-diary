@@ -33,6 +33,9 @@ import {
   chairZ,
   commitmentCheckJsonSchema,
   commitmentCheckSystem,
+  profileUpdateJsonSchema,
+  profileUpdateSystem,
+  profileUpdateZ,
   commitmentCheckZ,
   debateSteps,
   founderReplyTask,
@@ -757,6 +760,61 @@ async function checkCommitments(
     });
 }
 
+// Keeps recurring risks and blind spot hypotheses current; every change is logged
+async function updateProfile(
+  run: MeetingRun,
+  profile: Schema["FounderProfile"]["type"] | undefined,
+  report: Schema["BoardReport"]["type"] | null | undefined,
+) {
+  if (!profile || !report) return;
+  const issues = Object.values(run.seats)
+    .flatMap((s) => s.review.issues.map((i) => i.text))
+    .slice(0, 8);
+  const out = await structured(profileUpdateZ, {
+    modelId: env.SMALL_MODEL,
+    system: profileUpdateSystem,
+    name: "profile_update",
+    schema: profileUpdateJsonSchema,
+    maxTokens: 700,
+    temperature: 0.2,
+    usage: run.usage,
+    user: `<profile>\n${profileText(profile)}\nRecurring risks: ${(profile.recurringRisks ?? []).join(", ") || "none"}\n</profile>\n\n<meeting>\nVerdict: ${report.verdict}. ${clean(report.chairSummary ?? "")}\nRiskiest assumption: ${clean(report.riskiestAssumption ?? "none")}\nIssues raised: ${issues.map(clean).join(" | ") || "none"}\n</meeting>`,
+  });
+  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  const oldRisks = (profile.recurringRisks ?? []).filter((x): x is string => !!x);
+  const risks = [
+    ...oldRisks,
+    ...out.recurringRisks.filter((r) => !oldRisks.some((o) => key(o) === key(r))),
+  ].slice(0, 8);
+  const oldBlind = parse<{ text?: string; status?: string }[]>(profile.blindSpots, []);
+  const added = out.blindSpots.filter(
+    (b) => !oldBlind.some((o) => key(o.text ?? "") === key(b)),
+  );
+  const blind = [
+    ...oldBlind,
+    ...added.map((text) => ({ text, status: "hypothesis" })),
+  ].slice(0, 8);
+  const changes: { field: string; oldValue: string; newValue: string }[] = [];
+  if (risks.length !== oldRisks.length)
+    changes.push({ field: "recurringRisks", oldValue: oldRisks.join("; "), newValue: risks.join("; ") });
+  if (added.length)
+    changes.push({ field: "blindSpots", oldValue: oldBlind.map((b) => b.text).join("; "), newValue: added.join("; ") });
+  if (!changes.length) return;
+  await client.models.FounderProfile.update({
+    id: profile.id,
+    recurringRisks: risks,
+    blindSpots: JSON.stringify(blind),
+  });
+  for (const c of changes)
+    await client.models.ProfileChange.create({
+      owner: run.owner,
+      field: c.field,
+      oldValue: c.oldValue.slice(0, 600),
+      newValue: c.newValue.slice(0, 600),
+      source: "entry",
+    } as never);
+}
+
 export const handler = async (event: Event, ctx: Context) => {
   const meetingId = event.arguments.meetingId;
   const identity = event.identity as { sub?: string; username?: string } | null;
@@ -971,6 +1029,9 @@ export const handler = async (event: Event, ctx: Context) => {
         riskiest: report.riskiestAssumption ?? undefined,
         answers: gaps,
       }).catch((e) => console.warn("Memory write failed", e));
+    await updateProfile(run, profile, report).catch((e) =>
+      console.warn("Profile update failed", e),
+    );
     await client.models.Entry.update({ id: entry.id, status: "reported" });
     await run.setMeeting({
       stage: "done",

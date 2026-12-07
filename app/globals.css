@@ -501,3 +501,12 @@
     animation-delay: var(--d, 0ms);
   }
 }
+
+/* Report PDF export: the browser prints the page, the founder saves as PDF */
+@media print {
+  body { background: #fff; }
+  header, nav, [data-print="hide"] { display: none !important; }
+  main { padding: 0 !important; }
+  details:not([open]) > :not(summary) { display: block; }
+  section, li, tr { break-inside: avoid; }
+}

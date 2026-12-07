@@ -138,6 +138,16 @@ export const startDocs: Doc[] = [
     summary: "Five questions tune the board to you and create your Founder Card.",
     sections: [
       {
+        id: "card-page",
+        heading: "Your card page",
+        blocks: [
+          {
+            t: "p",
+            text: "Open **Founder Card** in the sidebar to see your card. Tilt it, flip it for the back, and download either side as a PNG. Rarity (Common, Rare, Epic, Legendary) rises with meetings held and commitments kept, and badges appear on the back.",
+          },
+        ],
+      },
+      {
         id: "onboarding",
         heading: "Onboarding",
         blocks: [

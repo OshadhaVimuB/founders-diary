@@ -111,6 +111,25 @@ export const contact: Section[] = [
 
 export const changelog: Section[] = [
   {
+    id: "beta-4",
+    heading: "Talk back to the board",
+    blocks: [
+      { t: "p", text: "December 2026" },
+      {
+        t: "ul",
+        items: [
+          "Answer the board's questions inline on the report. The seat replies and may move its scores.",
+          "Challenge a finding. The seat defends it, softens it or withdraws it, and the outcome is saved.",
+          "Chat privately with any seat about a report.",
+          "A collectible Founder Card page with flip, tilt, a seeded design and PNG download.",
+          "Export a report as a PDF from the report page.",
+          "Your profile now tracks recurring risks and blind spot hypotheses after each meeting.",
+          "Sharper seat personalities, a Legal seat on SaaS and hardware boards, and a clearer Go, Revise or Kill verdict.",
+        ],
+      },
+    ],
+  },
+  {
     id: "beta-3",
     heading: "Diary, memory and a livelier dashboard",
     blocks: [

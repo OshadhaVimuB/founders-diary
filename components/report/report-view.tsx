@@ -1,15 +1,14 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, MessagesSquare } from "lucide-react";
+import { ArrowLeft, FileDown, MessagesSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
 import { btn } from "@/components/landing/ui";
 import { SeatAvatar, speakerName } from "@/components/meeting/parts";
 import { categoryLabel } from "@/lib/entries/categories";
-import { toScores, type Scores } from "@/lib/scoring";
-import { parseJson } from "@/lib/entries/api";
+import { boardScores, toScores, type Scores } from "@/lib/scoring";
 import { parseRecommendations } from "@/lib/meetings/api";
 import {
   loadReportData,
@@ -26,6 +25,8 @@ import { DimensionRadar, RiskHeatmap, SeatScoreGrid } from "./charts";
 import { EvidenceChip, ProposalPanel, type Active } from "./evidence";
 import { AcceptRecommendation, RateFinding } from "./actions";
 import { loadCommitments, type Commitment } from "@/lib/diary/api";
+import { AnswerQuestion, ChallengeFinding, SeatChat } from "./board-talk";
+import { saveSeatChanges, seatScoresOf, type Change } from "@/lib/meetings/chat";
 
 const date = (iso?: string | null) =>
   iso
@@ -92,17 +93,34 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
     };
   }, [entry]);
 
-  const bySeat = useMemo(
-    () =>
-      Object.fromEntries(
-        reviews.map((r) => [
-          r.seatId,
-          toScores(parseJson<unknown>(r.scores, {})),
-        ]),
-      ) as Record<string, Scores>,
-    [reviews],
+  const [bySeat, setBySeat] = useState<Record<string, Scores>>(() =>
+    seatScoresOf(data),
   );
-  const dims = toScores(parseDims(report.dimensionScores));
+  const [dims, setDims] = useState<Scores>(() =>
+    toScores(parseDims(report.dimensionScores)),
+  );
+  const [overall, setOverall] = useState<number | null>(
+    report.overallScore ?? null,
+  );
+  const [withdrawn, setWithdrawn] = useState<Set<string>>(
+    () => new Set(findings.filter((f) => f.rating === "withdrawn").map((f) => f.id)),
+  );
+
+  // A founder answer can move a seat's scores; the board scores follow
+  const applyChanges = async (seatId: string, changes: Change[]) => {
+    if (!changes.length) return;
+    const next = {
+      ...bySeat,
+      [seatId]: {
+        ...bySeat[seatId],
+        ...Object.fromEntries(changes.map((c) => [c.dimension, c.to])),
+      },
+    } as Record<string, Scores>;
+    const saved = await saveSeatChanges(data, next);
+    setBySeat(next);
+    setDims(boardScores(next));
+    setOverall(saved.overall);
+  };
   const recs = parseRecommendations(report.recommendations);
   const sections = parseSections(version?.sections);
 
@@ -136,7 +154,11 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
         .filter(Boolean)
         .join(" · ")}
       actions={
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button type="button" onClick={() => window.print()} className={btn.light}>
+            <FileDown className="size-4" aria-hidden />
+            Export PDF
+          </button>
           <Link href={`/meeting/${meeting.id}`} className={btn.light}>
             <MessagesSquare className="size-4" aria-hidden />
             Replay the meeting
@@ -160,7 +182,7 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
             {report.verdict}
           </span>
           <span className="tabular ml-auto text-[56px] leading-none font-semibold tracking-[-0.03em]">
-            {report.overallScore ?? "–"}
+            {overall ?? "–"}
             <span className="text-[14px] font-normal text-paper/60"> / 100</span>
           </span>
         </div>
@@ -270,7 +292,12 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
                       <ul className="grid gap-4">
                         {list.map((f) => (
                           <Seated key={f.id} seatId={f.seatId}>
-                            <p>{f.text}</p>
+                            <p className={withdrawn.has(f.id) ? "text-ink-faint line-through" : undefined}>
+                              {f.text}
+                            </p>
+                            {withdrawn.has(f.id) && (
+                              <span className="text-[12px] text-ink-soft">Withdrawn by the seat after your challenge.</span>
+                            )}
                             <span className="mt-1.5 block">
                               <EvidenceChip
                                 evidence={parseEvidence(f.evidence)}
@@ -279,6 +306,13 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
                               />
                             </span>
                             <RateFinding finding={f} entry={entry} />
+                            {!withdrawn.has(f.id) && (
+                              <ChallengeFinding
+                                data={data}
+                                finding={f}
+                                onWithdrawn={() => setWithdrawn((w) => new Set(w).add(f.id))}
+                              />
+                            )}
                           </Seated>
                         ))}
                       </ul>
@@ -361,11 +395,23 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
                     {q.why && (
                       <p className="mt-0.5 text-[13px] text-ink-soft">{q.why}</p>
                     )}
+                    <AnswerQuestion
+                      data={data}
+                      seatId={q.seatId}
+                      question={q.text}
+                      onChanges={applyChanges}
+                    />
                   </Seated>
                 ))}
               </ul>
             </Panel>
           )}
+
+          <div className="print:hidden">
+            <Panel title="Talk to a seat">
+              <SeatChat data={data} />
+            </Panel>
+          </div>
 
           <p className="text-[13px] leading-relaxed text-ink-faint">
             This report is guidance from AI seats, not legal or financial

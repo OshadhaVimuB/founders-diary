@@ -1,4 +1,5 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
+import { boardChat } from "../functions/board-chat/resource";
 import { founderCard } from "../functions/founder-card/resource";
 import { intake } from "../functions/intake/resource";
 import { orchestrator } from "../functions/orchestrator/resource";
@@ -249,6 +250,29 @@ const schema = a
       })
       .authorization((allow) => [allow.owner()]),
 
+    Challenge: a
+      .model({
+        findingId: a.id().required(),
+        seatId: a.string(),
+        founderArgument: a.string().required(),
+        seatResponse: a.string(),
+        // defend | soften | withdraw
+        outcome: a.string(),
+      })
+      .authorization((allow) => [allow.owner()]),
+
+    ProfileChange: a
+      .model({
+        // Explicit so the orchestrator can write records for the founder
+        owner: a.string(),
+        field: a.string().required(),
+        oldValue: a.string(),
+        newValue: a.string(),
+        // onboarding | entry | feedback | outcome | user edit
+        source: a.string(),
+      })
+      .authorization((allow) => [allow.owner()]),
+
     Commitment: a
       .model({
         entryId: a.id().required(),
@@ -343,6 +367,19 @@ const schema = a
       .mutation()
       .arguments({ meetingId: a.id().required() })
       .handler(a.handler.function(orchestrator).async())
+      .authorization((allow) => [allow.authenticated()]),
+
+    // 1:1 seat chat, report question answers and finding challenges
+    boardChat: a
+      .mutation()
+      .arguments({
+        mode: a.string().required(),
+        seatId: a.string().required(),
+        message: a.string().required(),
+        context: a.string().required(),
+      })
+      .returns(a.string())
+      .handler(a.handler.function(boardChat))
       .authorization((allow) => [allow.authenticated()]),
 
     // Drafts the Founder Card with the small model (amplify/shared/models.ts)

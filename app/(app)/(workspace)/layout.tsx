@@ -10,7 +10,7 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
       <Suspense>
         <RequireProfile />
       </Suspense>
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 border-r border-border bg-paper lg:block">
+      <aside className="sticky top-0 hidden print:hidden h-dvh w-[248px] shrink-0 border-r border-border bg-paper lg:block">
         <Suspense fallback={<SidebarFallback />}>
           <Sidebar />
         </Suspense>
