@@ -30,18 +30,18 @@ const meetingTabs = [
     label: "Live debate",
     icon: MessagesSquare,
     panel: (
-      <Window title="Board meeting · Loop v1">
+      <Window title="Board meeting · Afterword v1">
         <div className="flex flex-col gap-4">
           <Msg
             seat="ceo"
-            text="Clear pain, clear buyer. Is campus the business, or the first step?"
+            text="Clear pain, crowded market. Why switch from the notes your video tool already writes?"
           />
           <Msg
             seat="cfo"
-            quote="£12 a month, unlimited bags"
-            text="Each pickup costs about £3.10. Two bags a week and you lose money."
+            quote="£12 a seat a month, unlimited calls"
+            text="Each call hour costs about £0.40. Past 30 hours a month, a seat loses money."
           />
-          <You text="@CFO two halls give us a free room for the depot." />
+          <You text="@CFO agencies bill by the hour, so our notes double as timesheets." />
           <p className="flex items-center gap-2 text-[13px]">
             <SeatTile seat="cto" size="xs" />
             <span className="busy">CTO is typing a reply…</span>
@@ -52,7 +52,7 @@ const meetingTabs = [
   },
   {
     id: "mention",
-    label: "@mentions",
+    label: "Mentions",
     icon: AtSign,
     panel: (
       <Window title="Your message">
@@ -126,8 +126,8 @@ const meetingTabs = [
           ))}
         </ul>
         <p className="mt-4 flex items-center gap-2 rounded-lg bg-tint-mint px-3 py-2 text-[13px] text-ink">
-          <TrendingUp className="size-4" /> Your depot answer moved Financials
-          +13
+          <TrendingUp className="size-4" /> Your timesheet answer moved
+          Financials +13
         </p>
       </Window>
     ),
@@ -138,10 +138,10 @@ const meetingTabs = [
     icon: Vote,
     panel: (
       <Window title="Motion recorded · 19:08">
-        <VoteTiles go={2} revise={3} kill={0} />
+        <VoteTiles go={2} revise={4} kill={1} />
         <p className="mt-4 text-[14px] leading-snug text-ink">
-          Revise. Cap bags, add a 24-hour tier, write the privacy plan, then
-          bring it back.
+          Revise. Cap hours per seat, add a consent flow, prove the action items
+          are right, then bring it back.
         </p>
       </Window>
     ),
@@ -162,7 +162,6 @@ export function MeetingSection() {
       text="Each seat reviews alone, then they debate in a live thread. Answer a seat, and watch the scores move before the board calls the vote."
       tabs={meetingTabs}
       cta={{ label: "Hold a meeting", href: "/signup" }}
-      tint="linear-gradient(135deg, #c9d9ff 0%, #e4d7ff 45%, #ffd9e6 100%)"
     />
   );
 }
@@ -185,17 +184,15 @@ const reportTabs = [
     label: "Findings",
     icon: FileSearch,
     panel: (
-      <Window title="Board report · Loop v1">
+      <Window title="Board report · Afterword v1">
         <p className="text-[14px] leading-relaxed text-ink-soft">
-          Loop picks up laundry from student halls.{" "}
+          Afterword writes notes and action items from team calls.{" "}
           <mark className="rounded bg-tint-blush px-0.5 text-ink shadow-[inset_0_-2px_0_var(--seat-cfo)]">
             {evidence?.text}
           </mark>
         </p>
         <div className="mt-4 rounded-xl bg-paper p-3">
-          <p className="font-mono text-[11px] text-ink-soft uppercase">
-            {finding.type}
-          </p>
+          <p className="font-mono text-[12px] text-ink-faint">{finding.type}</p>
           <p className="mt-1 text-[14px] text-ink">{finding.text}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-soft">
             <SeatTile seat="cfo" size="xs" /> CFO · High confidence
@@ -249,7 +246,7 @@ const reportTabs = [
                   }}
                 >
                   {tag && (
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-ink">
+                    <span className="rounded bg-card px-1.5 py-0.5 text-[12px] text-ink">
                       {tag}
                     </span>
                   )}
@@ -258,7 +255,7 @@ const reportTabs = [
             }),
           )}
         </div>
-        <p className="mt-2 text-center text-[11px] text-ink-soft">
+        <p className="mt-2 text-center text-[12px] text-ink-soft">
           Likelihood → · Impact ↑
         </p>
       </Window>
@@ -272,9 +269,9 @@ const reportTabs = [
       <Window title="Recommendations">
         <ol className="flex flex-col divide-y divide-border">
           {[
-            ["Cap bags at six a month", "High impact · Low effort"],
-            ["Add a 24-hour tier", "High impact · Medium effort"],
-            ["Write the privacy plan", "Medium impact · Low effort"],
+            ["Cap plans at 20 call hours", "High impact · Low effort"],
+            ["Add a consent flow", "High impact · Medium effort"],
+            ["Measure action-item accuracy", "Medium impact · Low effort"],
           ].map(([t, m], i) => (
             <li key={t} className="flex gap-3 py-2.5">
               <span className="font-mono text-[12px] text-ink-faint">
@@ -287,7 +284,7 @@ const reportTabs = [
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-[11px] text-ink-soft">{site.disclaimer}</p>
+        <p className="mt-2 text-[12px] text-ink-soft">{site.disclaimer}</p>
       </Window>
     ),
   },
@@ -302,14 +299,11 @@ export function ReportSection() {
       text="SWOT, risks, questions, scores and next steps. Every finding links to the sentence in your proposal it came from."
       tabs={reportTabs}
       cta={{ label: "See a report", href: "/signup" }}
-      tint="linear-gradient(135deg, #ffe0c9 0%, #ffd0de 50%, #e6dcff 100%)"
       below={
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-white p-6">
+          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-card p-6">
             <div>
-              <h3 className="text-[20px] tracking-[-0.03em] text-ink">
-                Riskiest assumption
-              </h3>
+              <h3 className="text-[20px] text-ink">Riskiest assumption</h3>
               <p className="mt-1 text-[15px] text-ink-soft">
                 The one belief the plan depends on most
               </p>
@@ -318,11 +312,9 @@ export function ReportSection() {
               Students pay monthly
             </span>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-white p-6">
+          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-card p-6">
             <div>
-              <h3 className="text-[20px] tracking-[-0.03em] text-ink">
-                Dissent map
-              </h3>
+              <h3 className="text-[20px] text-ink">Dissent map</h3>
               <p className="mt-1 text-[15px] text-ink-soft">
                 Where the seats disagreed, and why
               </p>
@@ -352,12 +344,12 @@ const diaryTabs = [
     label: "Versions",
     icon: BookOpen,
     panel: (
-      <Window title="Loop · diary">
+      <Window title="Afterword · diary">
         <ol className="flex flex-col gap-3">
           {[
             ["v1", "First pitch", 54, "bg-tint-blush"],
-            ["v2", "Capped bags at six", 63, "bg-tint-butter"],
-            ["v3", "Privacy plan added", 71, "bg-tint-mint"],
+            ["v2", "Capped hours at 20", 63, "bg-tint-butter"],
+            ["v3", "Consent flow added", 71, "bg-tint-mint"],
           ].map(([v, t, s, c]) => (
             <li key={v as string} className="flex items-center gap-3">
               <span
@@ -381,11 +373,11 @@ const diaryTabs = [
     label: "Memory",
     icon: Brain,
     panel: (
-      <Window title="Board meeting · Loop v3">
+      <Window title="Board meeting · Afterword v3">
         <div className="flex flex-col gap-4">
           <Msg
             seat="ceo"
-            text="Last month you said campus was only the first step. Is the city still the plan?"
+            text="Last month you said agencies were only the first step. Are in-house teams still the plan?"
           />
           <Msg
             seat="investor"
@@ -403,9 +395,9 @@ const diaryTabs = [
       <Window title="Commitments from v1">
         <ul className="flex flex-col gap-2.5">
           {[
-            ["Write the privacy plan", true],
-            ["Cap bags per month", true],
-            ["Test a 24-hour tier", false],
+            ["Add a consent flow", true],
+            ["Cap hours per seat", true],
+            ["Measure action-item accuracy", false],
           ].map(([t, done]) => (
             <li
               key={t as string}
@@ -437,7 +429,7 @@ const diaryTabs = [
       <Window title="Rate this finding">
         <Msg
           seat="cmo"
-          text="Your niche is narrower than you think: first-years in catered halls."
+          text="Your niche is narrower than you think: agencies that bill by the hour."
         />
         <div className="mt-4 flex flex-wrap gap-1.5 pl-8">
           {["Useful", "Wrong", "Already knew"].map((r, i) => (
@@ -482,7 +474,6 @@ export function DiarySection() {
       }
       tabs={diaryTabs}
       cta={{ label: "Start your diary", href: "/signup" }}
-      tint="linear-gradient(135deg, #d4f0e0 0%, #d7e8ff 55%, #efe2ff 100%)"
     />
   );
 }

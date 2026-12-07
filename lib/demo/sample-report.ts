@@ -4,25 +4,25 @@ import type { SeatId } from "@/lib/seats";
 export const sampleProposal = [
   {
     id: "s1",
-    text: "Loop picks up laundry from student halls and returns it washed and folded.",
+    text: "Afterword records team calls and writes the notes and action items.",
   },
   {
     id: "s2",
-    text: "Students pay £12 a month for unlimited bags, returned within 48 hours.",
+    text: "Teams pay £12 a seat a month for unlimited calls.",
   },
   {
     id: "s3",
-    text: "We start with three halls on one campus and expand to the city next year.",
+    text: "We start with agencies of 10 to 50 people and expand to in-house teams next year.",
   },
   {
     id: "s4",
-    text: "Two halls have offered a free storage room for our depot.",
+    text: "Agencies bill by the hour, so call notes double as timesheets.",
   },
   {
     id: "s5",
-    text: "Orders, room numbers and payment details are stored in our booking app.",
+    text: "Call recordings and transcripts are stored in our cloud.",
   },
-  { id: "s6", text: "We plan to launch in two months with one van." },
+  { id: "s6", text: "We plan to launch in two months with two engineers." },
 ];
 
 export type FindingType = "Strength" | "Weakness" | "Opportunity" | "Threat";
@@ -41,7 +41,7 @@ export const sampleFindings: SampleFinding[] = [
     id: "f1",
     type: "Strength",
     seat: "customer",
-    text: "A weekly chore students hate, solved where they live.",
+    text: "Nobody likes writing up calls, and agencies do it all day.",
     evidence: "s1",
     confidence: "High",
   },
@@ -49,7 +49,7 @@ export const sampleFindings: SampleFinding[] = [
     id: "f2",
     type: "Weakness",
     seat: "cfo",
-    text: "Unlimited bags at £12 loses money past eight pickups a month.",
+    text: "Unlimited calls at £12 loses money past 30 hours a seat.",
     evidence: "s2",
     confidence: "High",
   },
@@ -57,7 +57,7 @@ export const sampleFindings: SampleFinding[] = [
     id: "f3",
     type: "Opportunity",
     seat: "cfo",
-    text: "Free depot space removes the largest fixed cost.",
+    text: "Timesheets give agencies a reason to pay beyond notes.",
     evidence: "s4",
     confidence: "Medium",
   },
@@ -65,7 +65,7 @@ export const sampleFindings: SampleFinding[] = [
     id: "f4",
     type: "Threat",
     seat: "legal",
-    text: "Room numbers and payments need a privacy and liability plan.",
+    text: "Recording people who never signed up needs a consent flow.",
     evidence: "s5",
     confidence: "High",
   },
@@ -73,7 +73,7 @@ export const sampleFindings: SampleFinding[] = [
     id: "f5",
     type: "Weakness",
     seat: "cto",
-    text: "One van and two months is optimistic for three halls.",
+    text: "Two engineers and two months is optimistic for good speaker labels.",
     evidence: "s6",
     confidence: "Medium",
   },
@@ -95,11 +95,15 @@ export const sampleRisks = [
   { title: "Unit economics", likelihood: 3, impact: 3, seat: "cfo" as SeatId },
   { title: "Data privacy", likelihood: 2, impact: 3, seat: "legal" as SeatId },
   { title: "Launch delay", likelihood: 3, impact: 2, seat: "cto" as SeatId },
-  { title: "Hall churn", likelihood: 1, impact: 2, seat: "cmo" as SeatId },
+  { title: "Agency churn", likelihood: 1, impact: 2, seat: "cmo" as SeatId },
 ];
 
 export const sampleRecommendations = [
-  { text: "Cap the plan at six bags a month", impact: "High", effort: "Low" },
-  { text: "Write a one-page privacy plan", impact: "High", effort: "Low" },
-  { text: "Pilot one hall before three", impact: "Medium", effort: "Low" },
+  { text: "Cap plans at 20 call hours a seat", impact: "High", effort: "Low" },
+  {
+    text: "Add a consent flow before recording",
+    impact: "High",
+    effort: "Low",
+  },
+  { text: "Pilot with three agencies first", impact: "Medium", effort: "Low" },
 ];

@@ -35,12 +35,12 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-paper">
+    <footer className="bg-[#0c0c0c] text-[#f5f5f5]">
       <div className="mx-auto max-w-[1328px] px-5 pt-16 pb-8 sm:px-12">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-[300px] text-[15px] leading-snug text-paper/60">
+            <p className="mt-4 max-w-[300px] text-[15px] leading-snug text-white/60">
               {site.tagline}
             </p>
           </div>
@@ -50,13 +50,13 @@ export function SiteFooter() {
           >
             {columns.map((c) => (
               <div key={c.title}>
-                <h2 className="eyebrow text-paper/50">{c.title}</h2>
+                <h2 className="text-[14px] text-white/60">{c.title}</h2>
                 <ul className="mt-4 flex flex-col gap-2.5">
                   {c.links.map((l) => (
                     <li key={l.label}>
                       <Link
                         href={l.href}
-                        className="text-[14px] text-paper/80 transition-colors hover:text-paper"
+                        className="text-[14px] text-white/80 transition-colors hover:text-white"
                       >
                         {l.label}
                       </Link>
@@ -67,16 +67,16 @@ export function SiteFooter() {
             ))}
           </nav>
         </div>
-        <div className="mt-16 flex flex-col gap-3 border-t border-paper/10 pt-6 text-[13px] text-paper/50 sm:flex-row sm:justify-between">
+        <div className="mt-16 flex flex-col gap-3 border-t border-white/10 pt-6 text-[13px] text-white/50 sm:flex-row sm:justify-between">
           <p>
             © 2026 {site.name} · {site.builtWith}
           </p>
           <p>{site.disclaimer}</p>
           <p className="flex gap-5">
-            <Link href="/privacy" className="hover:text-paper">
+            <Link href="/privacy" className="hover:text-white">
               Privacy
             </Link>
-            <Link href="/terms" className="hover:text-paper">
+            <Link href="/terms" className="hover:text-white">
               Terms
             </Link>
           </p>

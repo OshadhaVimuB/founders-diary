@@ -13,13 +13,9 @@ export function PlaceholderPage({
     <>
       <section className="grid min-h-[70vh] place-items-center px-5 py-20">
         <div className="relative w-full max-w-md text-center">
-          <div
-            aria-hidden
-            className="absolute inset-x-0 -top-16 mx-auto size-[360px] rounded-full bg-[radial-gradient(circle,#ffd9c2_0%,#f1dcff_45%,transparent_70%)] opacity-70 blur-2xl"
-          />
-          <div className="relative rounded-[24px] border border-border bg-white p-10 shadow-card">
+          <div className="relative rounded-[20px] border border-border bg-card p-10">
             <LogoMark className="mx-auto h-9 text-ink" />
-            <h1 className="mt-6 text-[40px] leading-none text-ink">{title}</h1>
+            <h1 className="home-h2 mt-6 text-ink">{title}</h1>
             <p className="mt-4 text-[16px] leading-relaxed text-ink-soft">
               {body}
             </p>

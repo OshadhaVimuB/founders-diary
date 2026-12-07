@@ -20,7 +20,6 @@ export function ProductSection({
   aside,
   tabs,
   cta,
-  tint,
   below,
 }: {
   id: string;
@@ -30,7 +29,6 @@ export function ProductSection({
   aside?: ReactNode;
   tabs: ProductTab[];
   cta: { label: string; href: string };
-  tint: string;
   below?: ReactNode;
 }) {
   const [active, setActive] = useState(0);
@@ -51,7 +49,7 @@ export function ProductSection({
         aside={aside}
       />
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-paper-deep/70 p-1.5">
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-paper-deep p-1.5">
         <div
           role="tablist"
           aria-label={`${eyebrow} views`}
@@ -72,7 +70,7 @@ export function ProductSection({
                 className={cn(
                   "flex h-10 items-center gap-2 rounded-[10px] px-3 text-[15px] transition-[background-color,box-shadow,color] duration-200",
                   on
-                    ? "bg-white text-ink shadow-[0_1px_3px_rgb(18_18_18/0.1)]"
+                    ? "bg-card text-ink shadow-[0_1px_2px_rgb(31_27_22/0.08)]"
                     : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -93,21 +91,15 @@ export function ProductSection({
         id={`${id}-panel`}
         role="tabpanel"
         aria-labelledby={`${id}-tab-${tabs[active].id}`}
-        className="grain relative mt-3 grid min-h-[460px] place-items-center overflow-hidden rounded-[24px] p-5 sm:min-h-[520px] sm:p-10"
-        style={{ background: tint }}
+        className="home-canvas mt-3 grid min-h-[380px] place-items-center overflow-hidden p-5 sm:min-h-[440px] sm:p-10"
       >
-        <div
-          aria-hidden
-          className="motion-loop absolute -top-20 -left-10 size-[360px] rounded-full bg-white/40 blur-3xl"
-          style={{ animation: "drift-b 12000ms ease-in-out infinite" }}
-        />
         {tabs.map((t, i) => (
           <div
             key={t.id}
             aria-hidden={i !== active}
             inert={i !== active}
             className={cn(
-              "relative w-full max-w-[520px] transition-[opacity,translate] duration-300 ease-out [grid-area:1/1]",
+              "relative w-full max-w-[600px] transition-[opacity,translate] duration-300 ease-out [grid-area:1/1]",
               i === active
                 ? "translate-y-0 opacity-100"
                 : "translate-y-2 opacity-0",

@@ -11,20 +11,13 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { FinalCta } from "@/components/landing/sections/final-cta";
-import { btn, Eyebrow } from "@/components/landing/ui";
+import { btn } from "@/components/landing/ui";
 
 export const metadata: Metadata = {
   title: "Pricing · Founders Diary",
   description:
     "Founders Diary is free during beta. See the plans we intend to offer.",
 };
-
-const tierTints = [
-  "bg-white",
-  "bg-tint-lilac",
-  "bg-tint-mint",
-  "bg-tint-butter",
-];
 
 function Value({ v }: { v: string }) {
   if (v === "Yes")
@@ -51,16 +44,8 @@ export default function PricingPage() {
         aria-labelledby="pricing-title"
         className="relative overflow-hidden px-5 pt-16 pb-16 sm:pt-24"
       >
-        <div
-          aria-hidden
-          className="absolute top-0 left-1/2 size-[640px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,#ffd9c2_0%,#f1dcff_40%,transparent_70%)] opacity-70 blur-2xl"
-        />
         <div className="relative mx-auto max-w-[720px] text-center">
-          <Eyebrow>Pricing</Eyebrow>
-          <h1
-            id="pricing-title"
-            className="mt-4 text-[42px] leading-[1] tracking-[-0.05em] text-ink sm:text-[64px]"
-          >
+          <h1 id="pricing-title" className="home-h1 mt-4 text-ink">
             Free during beta.
             <br />
             Plans to follow.
@@ -75,17 +60,18 @@ export default function PricingPage() {
           {tiers.map((t, i) => (
             <li
               key={t.name}
-              className={cn("flex flex-col rounded-[20px] p-2", tierTints[i])}
+              className={cn(
+                "flex flex-col rounded-[16px] border bg-card p-2",
+                i === 0 ? "border-ink" : "border-border",
+              )}
             >
-              <div className="rounded-[14px] bg-white p-5 shadow-card">
+              <div className="rounded-[10px] bg-paper-deep p-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[24px] tracking-[-0.03em] text-ink">
-                    {t.name}
-                  </h2>
+                  <h2 className="text-[24px] text-ink">{t.name}</h2>
                   <span
                     className={cn(
-                      "rounded-md px-2 py-0.5 font-mono text-[10px] uppercase",
-                      i === 0 ? "bg-ink text-paper" : "bg-paper text-ink-soft",
+                      "rounded-md px-2 py-0.5 font-mono text-[12px]",
+                      i === 0 ? "bg-ink text-paper" : "bg-card text-ink-soft",
                     )}
                   >
                     {t.note}
@@ -103,7 +89,9 @@ export default function PricingPage() {
                 <p className="text-[12px] text-ink-soft">{t.includesLabel}</p>
                 {t.groups.map((g) => (
                   <div key={g.title} className="mt-4">
-                    <h3 className="eyebrow text-ink-soft">{g.title}</h3>
+                    <h3 className="text-[14px] font-medium text-ink-soft">
+                      {g.title}
+                    </h3>
                     <ul className="mt-2 flex flex-col gap-1.5">
                       {g.items.map((it) => (
                         <li
@@ -134,14 +122,13 @@ export default function PricingPage() {
         aria-labelledby="compare-title"
         className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-20"
       >
-        <Eyebrow>Compare</Eyebrow>
         <h2
           id="compare-title"
           className="mt-3 text-[36px] leading-[1.04] text-ink sm:text-[48px]"
         >
           How the board compares
         </h2>
-        <div className="mt-10 overflow-x-auto rounded-[20px] bg-white">
+        <div className="mt-10 overflow-x-auto rounded-[20px] bg-card">
           <table className="w-full min-w-[720px] text-left text-[15px]">
             <caption className="sr-only">
               Founders Diary compared with other sources of feedback
@@ -198,7 +185,6 @@ export default function PricingPage() {
         className="mx-auto grid w-full max-w-[1120px] gap-10 px-5 py-16 sm:py-20 lg:grid-cols-[1fr_1.4fr]"
       >
         <div>
-          <Eyebrow>FAQ</Eyebrow>
           <h2
             id="faq-title"
             className="mt-3 text-[36px] leading-[1.04] text-ink sm:text-[48px]"
@@ -209,7 +195,7 @@ export default function PricingPage() {
         <Accordion
           type="single"
           collapsible
-          className="rounded-[20px] bg-white px-6"
+          className="rounded-[20px] bg-card px-6"
         >
           {faqs.map((f) => (
             <AccordionItem

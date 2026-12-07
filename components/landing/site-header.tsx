@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cta } from "@/lib/site";
 import { navItems } from "@/lib/marketing";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo, LogoMark } from "./logo";
 import { btn } from "./ui";
 
@@ -29,25 +30,25 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 h-[76px] px-3 pt-3">
-      <div
-        className={cn(
-          "mx-auto flex h-[60px] items-center gap-6 rounded-2xl border px-4 transition-[max-width,background-color,box-shadow,border-color] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] sm:px-5",
-          docked
-            ? "max-w-[880px] border-border bg-white/90 shadow-[0_8px_30px_-10px_rgb(18_18_18/0.18)] backdrop-blur-md"
-            : "max-w-[1328px] border-transparent bg-transparent",
-        )}
-      >
+    <header
+      className={cn(
+        "sticky top-0 z-50 h-16 border-b px-5 transition-colors duration-200",
+        docked || open
+          ? "border-border bg-background"
+          : "border-transparent bg-transparent",
+      )}
+    >
+      <div className="mx-auto flex h-full max-w-[1200px] items-center gap-6">
         <Link
           href="/"
           onClick={go("/")}
           aria-label="Founders Diary home"
           className="shrink-0 text-ink"
         >
-          <span className={cn("hidden sm:block", docked && "sm:hidden")}>
+          <span className="hidden sm:block">
             <Logo />
           </span>
-          <span className={cn("sm:hidden", docked && "sm:block")}>
+          <span className="sm:hidden">
             <LogoMark />
           </span>
         </Link>
@@ -58,7 +59,7 @@ export function SiteHeader() {
                 <Link
                   href={n.href}
                   onClick={go(n.href)}
-                  className="rounded-lg px-3 py-2 text-[15px] text-ink transition-colors hover:bg-paper-deep"
+                  className="rounded-lg px-3 py-2 text-[15px] text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
                 >
                   {n.label}
                 </Link>
@@ -67,17 +68,18 @@ export function SiteHeader() {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <ThemeToggle />
           <Link
             href={cta.login.href}
             onClick={go(cta.login.href)}
-            className={cn(btn.soft, "hidden sm:inline-flex")}
+            className="hidden h-9 items-center rounded-lg px-3 text-[15px] text-ink-soft transition-colors hover:text-ink sm:inline-flex"
           >
             Log in
           </Link>
           <Link
             href={cta.getStarted.href}
             onClick={go(cta.getStarted.href)}
-            className={cn(btn.dark, "whitespace-nowrap")}
+            className={cn(btn.dark, "h-9 whitespace-nowrap")}
           >
             Start free
           </Link>
@@ -97,7 +99,7 @@ export function SiteHeader() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="mx-auto mt-2 max-w-[880px] rounded-2xl border border-border bg-white p-3 shadow-card md:hidden"
+          className="absolute inset-x-0 top-full border-b border-border bg-background px-5 py-3 md:hidden"
         >
           <ul>
             {navItems.map((n) => (
@@ -105,7 +107,7 @@ export function SiteHeader() {
                 <Link
                   href={n.href}
                   onClick={go(n.href)}
-                  className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper"
+                  className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper-deep"
                 >
                   {n.label}
                 </Link>
@@ -115,7 +117,7 @@ export function SiteHeader() {
               <Link
                 href={cta.login.href}
                 onClick={go(cta.login.href)}
-                className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper"
+                className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper-deep"
               >
                 Log in
               </Link>

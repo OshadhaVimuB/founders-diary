@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowUp, Coffee, GraduationCap, Shirt } from "lucide-react";
+import { ArrowUp, Coffee, GraduationCap, Mic } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { cta } from "@/lib/site";
@@ -19,10 +19,10 @@ const MAX_CHARS = 600;
 
 const starters = [
   {
-    id: "laundry",
-    label: "Campus laundry",
-    icon: Shirt,
-    text: "Laundry pickup for student halls. £12 a month, unlimited bags, back in 48 hours.",
+    id: "notes",
+    label: "AI meeting notes",
+    icon: Mic,
+    text: "AI meeting notes for agencies. Records calls and sends action items to your tracker. £12 a seat a month.",
   },
   {
     id: "cafe",
@@ -231,7 +231,7 @@ export function LiveDemo() {
                 className={cn(
                   "flex h-10 items-center gap-2 rounded-[10px] px-3 text-[15px] transition-[background-color,box-shadow,color] duration-200 disabled:opacity-40",
                   on
-                    ? "bg-white text-ink shadow-[0_1px_3px_rgb(18_18_18/0.1)]"
+                    ? "bg-card text-ink shadow-[0_1px_2px_rgb(20_20_20/0.1)]"
                     : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -249,19 +249,10 @@ export function LiveDemo() {
 
       <div
         ref={box}
-        className="grain relative mt-3 grid place-items-center overflow-hidden rounded-[24px] p-3 sm:p-10"
-        style={{
-          background:
-            "linear-gradient(135deg, #ffe0c9 0%, #ead9ff 50%, #d3e5ff 100%)",
-        }}
+        className="home-canvas mt-3 grid place-items-center overflow-hidden p-3 sm:p-10"
       >
-        <div
-          aria-hidden
-          className="motion-loop absolute -top-20 -left-10 size-[360px] rounded-full bg-white/40 blur-3xl"
-          style={{ animation: "drift-b 12000ms ease-in-out infinite" }}
-        />
         <Window
-          title="Board meeting · Loop v1"
+          title="Board meeting · Afterword v1"
           className="relative flex h-[600px] w-full max-w-[600px] flex-col"
           bodyClassName="flex min-h-0 flex-1 flex-col p-0"
           aside={
@@ -299,7 +290,7 @@ export function LiveDemo() {
 
           <div className="relative border-t border-border p-3">
             {suggestions.length > 0 && (
-              <ul className="absolute bottom-full left-3 mb-2 w-60 overflow-hidden rounded-xl border border-border bg-white text-[13px] shadow-card">
+              <ul className="absolute bottom-full left-3 mb-2 w-60 overflow-hidden rounded-xl border border-border bg-card text-[13px]">
                 {suggestions.map((s) => (
                   <li key={s.id}>
                     <button
@@ -328,7 +319,7 @@ export function LiveDemo() {
                 </Link>
               </div>
             ) : (
-              <div className="flex items-end gap-1 rounded-xl border border-border bg-white p-1 focus-within:border-ink/30">
+              <div className="flex items-end gap-1 rounded-xl border border-border bg-card p-1 focus-within:border-ink/30">
                 <label htmlFor="demo-pitch" className="sr-only">
                   Your pitch
                 </label>

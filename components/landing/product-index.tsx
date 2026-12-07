@@ -3,13 +3,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const dotColors = [
-  "linear-gradient(135deg,#ece7ff,#c9b8ff)",
-  "linear-gradient(135deg,#fde1ea,#ffb3c8)",
-  "linear-gradient(135deg,#dcf2e3,#8fd6a8)",
-  "linear-gradient(135deg,#ffe4d4,#ffb08a)",
-];
-
 // Floating left index of the product sections, shown while they are on screen
 export function ProductIndex({
   items,
@@ -54,13 +47,14 @@ export function ProductIndex({
                 aria-current={on ? "true" : undefined}
                 className={cn(
                   "flex items-center gap-2 rounded-full transition-[padding,background-color,box-shadow] duration-300",
-                  on &&
-                    "bg-white py-1.5 pr-3 pl-1.5 shadow-[0_4px_14px_rgb(18_18_18/0.1)]",
+                  on && "border border-border bg-card py-1.5 pr-3 pl-1.5",
                 )}
               >
                 <span
-                  className="size-5 rounded-full"
-                  style={{ background: dotColors[i % dotColors.length] }}
+                  className={cn(
+                    "size-2.5 rounded-full",
+                    on ? "bg-signal" : "bg-ink/25",
+                  )}
                 />
                 <span className={cn("text-[13px] text-ink", !on && "sr-only")}>
                   {it.label}

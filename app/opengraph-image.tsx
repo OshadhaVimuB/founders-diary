@@ -5,15 +5,6 @@ export const alt =
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const dots = [
-  [12, 5],
-  [17.5, 6.47],
-  [21.53, 10.5],
-  [23, 16],
-  [21.53, 21.5],
-  [17.5, 25.53],
-  [12, 27],
-];
 const seatColors = [
   "#6d28d9",
   "#0f766e",
@@ -33,48 +24,31 @@ export default function OpengraphImage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        background: "#f5f3ee",
-        backgroundImage:
-          "radial-gradient(circle at 80% 30%, #ffd9c2 0%, #f1dcff 30%, transparent 60%)",
+        background: "#ffffff",
         padding: 72,
         fontFamily: "sans-serif",
-        color: "#121212",
+        color: "#141414",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <svg width="42" height="48" viewBox="0 0 28 32">
-          <rect
-            x="5"
-            y="3.2"
-            width="3.6"
-            height="25.6"
-            rx="1.8"
-            fill="#121212"
-          />
-          {dots.map(([x, y], i) => (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r={i === 3 ? 2.6 : 2.2}
-              fill={i === 3 ? "#ff5b24" : "#121212"}
-            />
-          ))}
+        <svg width="44" height="46" viewBox="0 0 184 192">
+          <rect width="48" height="192" rx="24" fill="#10a37f" />
+          <path d="M72 0h16a96 96 0 0 1 0 192H72z" fill="#141414" />
         </svg>
-        <div style={{ fontSize: 34, letterSpacing: -1.5 }}>founders diary</div>
+        <div style={{ fontSize: 34, letterSpacing: -0.8 }}>founders diary</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div
           style={{
             fontSize: 80,
             lineHeight: 1,
-            letterSpacing: -4,
+            letterSpacing: -2.4,
             maxWidth: 900,
           }}
         >
           Every founder deserves a board.
         </div>
-        <div style={{ marginTop: 24, fontSize: 30, color: "#5e5b55" }}>
+        <div style={{ marginTop: 24, fontSize: 30, color: "#6b6b6b" }}>
           Seven AI seats review, debate and vote on your idea.
         </div>
       </div>
