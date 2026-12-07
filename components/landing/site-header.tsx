@@ -29,13 +29,13 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 h-[76px] px-3 pt-3">
+    <header className="sticky top-0 z-50 h-[76px] px-5 pt-3">
       <div
         className={cn(
-          "mx-auto flex h-[60px] items-center gap-6 rounded-2xl border px-4 transition-[max-width,background-color,box-shadow,border-color] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] sm:px-5",
+          "mx-auto flex h-[60px] items-center gap-6 rounded-2xl border px-4 transition-[background-color,box-shadow,border-color] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] sm:px-5",
           docked
-            ? "max-w-[880px] border-border bg-white/90 shadow-[0_8px_30px_-10px_rgb(18_18_18/0.18)] backdrop-blur-md"
-            : "max-w-[1328px] border-transparent bg-transparent",
+            ? "max-w-[1200px] border-border bg-white/90 shadow-[0_8px_30px_-10px_rgb(18_18_18/0.18)] backdrop-blur-md"
+            : "max-w-[1200px] border-transparent bg-transparent",
         )}
       >
         <Link
@@ -44,10 +44,10 @@ export function SiteHeader() {
           aria-label="Founders Diary home"
           className="shrink-0 text-ink"
         >
-          <span className={cn("hidden sm:block", docked && "sm:hidden")}>
+          <span className="hidden sm:block">
             <Logo />
           </span>
-          <span className={cn("sm:hidden", docked && "sm:block")}>
+          <span className="sm:hidden">
             <LogoMark />
           </span>
         </Link>
@@ -97,7 +97,7 @@ export function SiteHeader() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="mx-auto mt-2 max-w-[880px] rounded-2xl border border-border bg-white p-3 shadow-card md:hidden"
+          className="mx-auto mt-2 max-w-[1200px] rounded-2xl border border-border bg-white p-3 shadow-card md:hidden"
         >
           <ul>
             {navItems.map((n) => (
