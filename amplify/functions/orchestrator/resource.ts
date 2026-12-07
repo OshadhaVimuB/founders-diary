@@ -11,6 +11,6 @@ export const orchestrator = defineFunction({
   environment: {
     SMALL_MODEL: MODELS.small,
     STRONG_MODEL: MODELS.strong,
-    MEETINGS_PER_DAY: "6",
+    MEETINGS_PER_DAY: "15",
   },
 });

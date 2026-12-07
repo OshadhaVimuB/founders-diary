@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/landing/placeholder-page";
+import { ProsePage } from "@/components/content/prose-page";
+import { terms } from "@/lib/content/legal";
+import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms · Founders Diary" };
+export const metadata: Metadata = {
+  title: "Terms of service · Founders Diary",
+  description: "The terms for using Founders Diary.",
+};
 
-// Placeholder until Phase 2 adds Amplify auth and real pages
 export default function Page() {
   return (
-    <PlaceholderPage
-      title="Terms"
-      body="The board gives structured guidance, not legal or financial advice. Full terms will be published before launch."
+    <ProsePage
+      title="Terms of service"
+      intro="The rules for using Founders Diary, in plain language."
+      meta={`Last updated ${site.legalUpdated}`}
+      sections={terms}
+      numbered
     />
   );
 }

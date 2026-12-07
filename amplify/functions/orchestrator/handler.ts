@@ -831,7 +831,7 @@ export const handler = async (event: Event, ctx: Context) => {
         nextToken,
       }),
     );
-    const limit = Number(env.MEETINGS_PER_DAY) || 6;
+    const limit = Number(env.MEETINGS_PER_DAY) || 15;
     if (today.length > limit)
       return await fail(
         `You've held ${limit} board meetings today, the daily limit. The board meets again tomorrow.`,

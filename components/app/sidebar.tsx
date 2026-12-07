@@ -2,15 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, LayoutGrid, Plus, Users } from "lucide-react";
+import { BookOpen, LayoutGrid, LifeBuoy, Plus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/landing/logo";
 import { AccountMenu } from "./account-menu";
 
-const nav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
-  { href: "/entries", label: "Entries", icon: BookOpen },
-  { href: "/board", label: "Board", icon: Users },
+const groups = [
+  {
+    label: "Overview",
+    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }],
+  },
+  {
+    label: "Diary",
+    items: [{ href: "/entries", label: "Entries", icon: BookOpen }],
+  },
+  {
+    label: "Setup",
+    items: [{ href: "/board", label: "Board", icon: Users }],
+  },
+  {
+    label: "Help",
+    items: [{ href: "/docs", label: "Docs", icon: LifeBuoy }],
+  },
 ];
 
 // Sidebar content, shared by the desktop rail and the mobile drawer
@@ -46,32 +59,43 @@ function SidebarContent({
         <Plus className="size-4" aria-hidden />
         New entry
       </Link>
-      <nav aria-label="App" className="mt-4">
-        <ul className="grid gap-0.5">
-          {nav.map(({ href, label, icon: Icon }) => {
-            const on =
-              pathname === href ||
-              (pathname.startsWith(`${href}/`) && pathname !== "/entries/new");
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={onNavigate}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 items-center gap-2.5 rounded-[10px] border px-2.5 text-[14px] transition-colors",
-                    on
-                      ? "border-border bg-card font-medium text-ink"
-                      : "border-transparent text-ink-soft hover:bg-paper-deep hover:text-ink",
-                  )}
-                >
-                  <Icon className="size-4" strokeWidth={1.5} aria-hidden />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label="App" className="mt-2">
+        {groups.map((g) => (
+          <div key={g.label} className="mt-5 first:mt-3">
+            <p
+              id={`nav-${g.label}`}
+              className="mb-1 px-2.5 text-[12px] text-ink-faint"
+            >
+              {g.label}
+            </p>
+            <ul aria-labelledby={`nav-${g.label}`} className="grid gap-0.5">
+              {g.items.map(({ href, label, icon: Icon }) => {
+                const on =
+                  pathname === href ||
+                  (pathname.startsWith(`${href}/`) &&
+                    pathname !== "/entries/new");
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      onClick={onNavigate}
+                      aria-current={on ? "page" : undefined}
+                      className={cn(
+                        "flex h-9 items-center gap-2.5 rounded-[10px] border px-2.5 text-[14px] transition-colors",
+                        on
+                          ? "border-border bg-card font-medium text-ink"
+                          : "border-transparent text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      )}
+                    >
+                      <Icon className="size-4" strokeWidth={1.5} aria-hidden />
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="mt-auto border-t border-border pt-3">
         <AccountMenu onNavigate={onNavigate} />

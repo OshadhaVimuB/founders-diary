@@ -20,7 +20,7 @@ export function Logo({ className }: { className?: string }) {
     <span className={cn("flex items-center gap-2", className)}>
       <LogoMark className="h-[26px]" />
       <span className="font-heading text-[21px] font-medium">
-        founders diary
+        Founders diary
       </span>
     </span>
   );
