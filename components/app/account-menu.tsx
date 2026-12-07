@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { signOut } from "aws-amplify/auth";
-import { ChevronsUpDown, LogOut, Settings, UserRound } from "lucide-react";
+import { useTheme } from "next-themes";
+import {
+  ChevronsUpDown,
+  LogOut,
+  Moon,
+  Settings,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials, resetAccount, useAccount } from "./use-account";
 
@@ -17,11 +25,12 @@ export function AccountMenu({
 }: Readonly<{ onNavigate?: () => void }>) {
   const router = useRouter();
   const account = useAccount();
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
-        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-white data-[state=open]:bg-white"
+        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-card data-[state=open]:bg-card"
         aria-label="Account menu"
       >
         <span
@@ -55,7 +64,7 @@ export function AccountMenu({
           side="top"
           align="start"
           sideOffset={8}
-          className="z-[70] w-[var(--radix-dropdown-menu-trigger-width)] min-w-[220px] rounded-xl border border-border bg-white p-1.5 shadow-card"
+          className="z-[70] w-[var(--radix-dropdown-menu-trigger-width)] min-w-[220px] rounded-xl border border-border bg-card p-1.5 shadow-card"
         >
           <DropdownMenu.Item asChild className={item}>
             <Link href="/profile" onClick={onNavigate}>
@@ -68,6 +77,21 @@ export function AccountMenu({
               <Settings className="size-4 text-ink-soft" aria-hidden />
               Settings
             </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            className={item}
+            onSelect={(e) => {
+              e.preventDefault();
+              setTheme(resolvedTheme === "dark" ? "light" : "dark");
+            }}
+          >
+            <Sun
+              aria-hidden
+              className="hidden size-4 text-ink-soft dark:block"
+            />
+            <Moon aria-hidden className="size-4 text-ink-soft dark:hidden" />
+            <span className="dark:hidden">Dark theme</span>
+            <span className="hidden dark:inline">Light theme</span>
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1.5 h-px bg-border" />
           <DropdownMenu.Item

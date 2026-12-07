@@ -102,7 +102,7 @@ export function RichEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-[14px] border bg-white transition-colors focus-within:border-ink",
+        "overflow-hidden rounded-[14px] border bg-card transition-colors focus-within:border-ink",
         invalid ? "border-destructive" : "border-input",
       )}
     >
@@ -125,7 +125,7 @@ export function RichEditor({
                 "grid size-8 place-items-center rounded-md transition-colors",
                 on
                   ? "bg-ink text-paper"
-                  : "text-ink-soft hover:bg-white hover:text-ink",
+                  : "text-ink-soft hover:bg-card hover:text-ink",
               )}
             >
               <Icon className="size-4" aria-hidden />

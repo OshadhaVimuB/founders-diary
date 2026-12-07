@@ -1,26 +1,25 @@
 import { cn } from "@/lib/utils";
-import { SeatTile } from "@/components/landing/ui";
-import { isSeatId } from "@/lib/board/seating";
+import { SeatPortrait } from "@/components/seats/portrait";
 import { seatName } from "@/lib/entries/categories";
 
 export function SeatAvatar({
   id,
   size = "md",
 }: Readonly<{ id: string; size?: "sm" | "md" }>) {
-  if (isSeatId(id)) return <SeatTile seat={id} size={size} />;
-  const label = id === "chair" ? "CH" : seatName(id).slice(0, 2).toUpperCase();
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center bg-ink font-mono font-medium text-paper",
-        size === "sm" && "size-6 rounded-[7px] text-[9px]",
-        size === "md" && "size-9 rounded-[10px] text-[11px]",
-      )}
-    >
-      {label}
-    </span>
-  );
+  if (id === "chair")
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          "grid shrink-0 place-items-center bg-ink font-mono font-medium text-paper",
+          size === "sm" && "size-6 rounded-[7px] text-[9px]",
+          size === "md" && "size-9 rounded-[10px] text-[12px]",
+        )}
+      >
+        CH
+      </span>
+    );
+  return <SeatPortrait id={id} size={size} />;
 }
 
 export const voteStyle: Record<string, { label: string; className: string }> = {

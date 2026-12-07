@@ -34,15 +34,19 @@ export function FounderCardPanel({
   action?: React.ReactNode;
 }>) {
   const stats = parseStats(card);
+  // The strongest stat carries the accent
+  const topStat = stats
+    ? statOrder.reduce((a, k) => ((stats[k] ?? 0) > (stats[a] ?? 0) ? k : a))
+    : "";
   if (!card)
     return (
       <section
         aria-label="Founder Card"
-        className="flex flex-col justify-between gap-6 rounded-[22px] border border-border bg-white p-6"
+        className="flex flex-col justify-between gap-6 rounded-[16px] border border-border bg-card p-6"
       >
         <div>
           <p className="text-[13px] text-ink-soft">Founder Card</p>
-          <p className="mt-1 font-heading text-[26px] leading-tight tracking-[-0.04em] text-ink">
+          <p className="mt-1 text-[24px] leading-8 font-semibold tracking-[-0.025em] text-ink">
             No card yet
           </p>
           <p className="mt-2 max-w-[420px] text-[14px] text-ink-soft">
@@ -56,11 +60,11 @@ export function FounderCardPanel({
   return (
     <section
       aria-label="Founder Card"
-      className="grid gap-6 rounded-[22px] bg-ink p-6 text-paper sm:grid-cols-[1fr_220px]"
+      className="grid gap-6 rounded-[16px] bg-ink p-6 text-paper sm:grid-cols-[1fr_220px]"
     >
       <div className="flex min-w-0 flex-col">
         <p className="text-[13px] text-paper/60">Founder Card</p>
-        <p className="mt-1 font-heading text-[30px] leading-none tracking-[-0.04em]">
+        <p className="mt-1 text-[32px] leading-none font-semibold tracking-[-0.03em]">
           {card?.archetype ?? "No card yet"}
         </p>
         {profile.archetype && (
@@ -88,20 +92,27 @@ export function FounderCardPanel({
         <ul className="grid content-start gap-2">
           {statOrder
             .filter((k) => typeof stats[k] === "number")
-            .map((k) => (
-              <li key={k} className="text-[12px]">
-                <span className="flex justify-between text-paper/70 capitalize">
-                  {k}
-                  <span className="tabular text-paper">{stats[k]}</span>
-                </span>
-                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper/15">
-                  <span
-                    className="block h-full rounded-full bg-signal"
-                    style={{ width: `${stats[k]}%` }}
-                  />
-                </span>
-              </li>
-            ))}
+            .map((k) => {
+              const top = k === topStat;
+              return (
+                <li key={k} className="text-[12px]">
+                  <span className="flex justify-between text-paper/70 capitalize">
+                    {k}
+                    <span className="tabular text-paper">{stats[k]}</span>
+                  </span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper/15">
+                    <span
+                      className={
+                        top
+                          ? "block h-full rounded-full bg-signal"
+                          : "block h-full rounded-full bg-paper/55"
+                      }
+                      style={{ width: `${stats[k]}%` }}
+                    />
+                  </span>
+                </li>
+              );
+            })}
         </ul>
       )}
     </section>

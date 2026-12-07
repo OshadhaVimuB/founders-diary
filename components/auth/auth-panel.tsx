@@ -151,14 +151,14 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
   return (
     <>
       <div className="text-center sm:mt-5" aria-live="polite">
-        <h1 className="text-[34px] leading-none tracking-[-0.05em] text-ink sm:text-[40px]">
+        <h1 className="text-[32px] leading-none font-[650] tracking-[-0.025em] text-ink sm:text-[40px]">
           {done ? "Signing you in" : c.title}
         </h1>
         <p className="mt-3 text-[16px] text-ink-soft">
           {done ? "Taking you to your board." : c.text}
         </p>
       </div>
-      <div className="mt-7 rounded-[24px] border border-border bg-white p-2 shadow-card">
+      <div className="mt-7 rounded-[20px] border border-border bg-card p-2">
         {done ? (
           <div className="grid h-40 place-items-center text-ink-soft">
             <Loader2 className="size-5 animate-spin" aria-hidden />

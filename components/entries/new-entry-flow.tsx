@@ -247,7 +247,7 @@ export function NewEntryFlow() {
             if (step < steps.length - 1) next();
             else void submit();
           }}
-          className="mt-6 grid gap-7 rounded-[22px] border border-border bg-white p-5 shadow-card sm:p-7"
+          className="mt-6 grid gap-7 rounded-[16px] border border-border bg-card p-5 shadow-card sm:p-7"
         >
           <p className="text-[15px] text-ink-soft">{steps[step].text}</p>
 
@@ -294,7 +294,7 @@ export function NewEntryFlow() {
                       className={cn(
                         "inline-flex h-9 items-center gap-2 rounded-[9px] px-3.5 text-[14px] transition-colors",
                         source === id
-                          ? "bg-white text-ink shadow-[0_1px_2px_rgb(18_18_18/0.08)]"
+                          ? "bg-card text-ink shadow-[0_1px_2px_rgb(18_18_18/0.08)]"
                           : "text-ink-soft hover:text-ink",
                       )}
                     >
@@ -338,7 +338,7 @@ export function NewEntryFlow() {
                               setExtracted(null);
                             }}
                             aria-label="Remove file"
-                            className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-white hover:text-ink"
+                            className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-card hover:text-ink"
                           >
                             <X className="size-4" aria-hidden />
                           </button>
@@ -460,8 +460,8 @@ export function NewEntryFlow() {
                         className={cn(
                           "inline-flex h-10 items-center gap-2 rounded-[10px] border pr-3 pl-1.5 text-[14px] transition-colors",
                           on
-                            ? "border-ink bg-white text-ink"
-                            : "border-dashed border-input bg-white text-ink-faint hover:border-ink/40",
+                            ? "border-ink bg-card text-ink"
+                            : "border-dashed border-input bg-card text-ink-faint hover:border-ink/40",
                         )}
                       >
                         {isSeatId(id) ? (

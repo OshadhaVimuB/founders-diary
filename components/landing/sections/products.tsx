@@ -162,7 +162,6 @@ export function MeetingSection() {
       text="Each seat reviews alone, then they debate in a live thread. Answer a seat, and watch the scores move before the board calls the vote."
       tabs={meetingTabs}
       cta={{ label: "Hold a meeting", href: "/signup" }}
-      tint="linear-gradient(135deg, #c9d9ff 0%, #e4d7ff 45%, #ffd9e6 100%)"
     />
   );
 }
@@ -193,9 +192,7 @@ const reportTabs = [
           </mark>
         </p>
         <div className="mt-4 rounded-xl bg-paper p-3">
-          <p className="font-mono text-[11px] text-ink-soft uppercase">
-            {finding.type}
-          </p>
+          <p className="font-mono text-[12px] text-ink-faint">{finding.type}</p>
           <p className="mt-1 text-[14px] text-ink">{finding.text}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-soft">
             <SeatTile seat="cfo" size="xs" /> CFO · High confidence
@@ -249,7 +246,7 @@ const reportTabs = [
                   }}
                 >
                   {tag && (
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-ink">
+                    <span className="rounded bg-card px-1.5 py-0.5 text-[12px] text-ink">
                       {tag}
                     </span>
                   )}
@@ -258,7 +255,7 @@ const reportTabs = [
             }),
           )}
         </div>
-        <p className="mt-2 text-center text-[11px] text-ink-soft">
+        <p className="mt-2 text-center text-[12px] text-ink-soft">
           Likelihood → · Impact ↑
         </p>
       </Window>
@@ -287,7 +284,7 @@ const reportTabs = [
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-[11px] text-ink-soft">{site.disclaimer}</p>
+        <p className="mt-2 text-[12px] text-ink-soft">{site.disclaimer}</p>
       </Window>
     ),
   },
@@ -302,14 +299,11 @@ export function ReportSection() {
       text="SWOT, risks, questions, scores and next steps. Every finding links to the sentence in your proposal it came from."
       tabs={reportTabs}
       cta={{ label: "See a report", href: "/signup" }}
-      tint="linear-gradient(135deg, #ffe0c9 0%, #ffd0de 50%, #e6dcff 100%)"
       below={
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-white p-6">
+          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-card p-6">
             <div>
-              <h3 className="text-[20px] tracking-[-0.03em] text-ink">
-                Riskiest assumption
-              </h3>
+              <h3 className="text-[20px] text-ink">Riskiest assumption</h3>
               <p className="mt-1 text-[15px] text-ink-soft">
                 The one belief the plan depends on most
               </p>
@@ -318,11 +312,9 @@ export function ReportSection() {
               Students pay monthly
             </span>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-white p-6">
+          <div className="flex items-center justify-between gap-4 rounded-[20px] bg-card p-6">
             <div>
-              <h3 className="text-[20px] tracking-[-0.03em] text-ink">
-                Dissent map
-              </h3>
+              <h3 className="text-[20px] text-ink">Dissent map</h3>
               <p className="mt-1 text-[15px] text-ink-soft">
                 Where the seats disagreed, and why
               </p>
@@ -482,7 +474,6 @@ export function DiarySection() {
       }
       tabs={diaryTabs}
       cta={{ label: "Start your diary", href: "/signup" }}
-      tint="linear-gradient(135deg, #d4f0e0 0%, #d7e8ff 55%, #efe2ff 100%)"
     />
   );
 }

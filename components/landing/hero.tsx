@@ -10,14 +10,11 @@ export function Hero() {
       className="mx-auto w-full max-w-[1240px] px-5 pt-10 pb-16 sm:pt-14 lg:pb-24"
     >
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
-        <h1
-          id="hero-title"
-          className="text-[46px] leading-[0.96] tracking-[-0.04em] text-ink sm:text-[72px] lg:col-span-7 lg:text-[88px]"
-        >
+        <h1 id="hero-title" className="home-h1 text-ink lg:col-span-7">
           Every founder deserves a board<span className="text-signal">.</span>
         </h1>
         <div className="lg:col-span-5 lg:pb-2">
-          <p className="max-w-[440px] text-[18px] leading-[1.45] text-ink-soft">
+          <p className="max-w-[440px] text-[20px] leading-[1.35] text-ink-soft">
             Pitch your idea to seven AI board members. They argue about it, vote
             on it, and remember what you promised next time.
           </p>

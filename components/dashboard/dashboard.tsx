@@ -4,7 +4,6 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { isSeatId } from "@/lib/board/seating";
 import { seatById } from "@/lib/seats";
-import { useHydrated } from "@/lib/use-hydrated";
 import { parseBlindSpots } from "@/lib/profile/api";
 import { SeatTile } from "@/components/landing/ui";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
@@ -21,25 +20,16 @@ const strictnessLabel = {
 const link =
   "rounded-md text-[14px] text-ink-soft underline underline-offset-2 hover:text-ink";
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 const strings = (a?: (string | null)[] | null) =>
   (a ?? []).filter((x): x is string => !!x);
 
 export function Dashboard() {
   const { data, error } = useProfile();
   const { entries } = useEntries();
-  const hydrated = useHydrated();
 
   if (!data) return <PageLoading error={error} />;
   const { profile, card } = data;
 
-  const firstName = profile.name?.trim().split(/\s+/)[0];
   const seats = strings(profile.recommendedSeats).filter(isSeatId);
   const strengths = strings(profile.strengths);
   const blindSpots = parseBlindSpots(profile.blindSpots);
@@ -52,8 +42,8 @@ export function Dashboard() {
 
   return (
     <AppPage
-      title={`${hydrated ? greeting() : "Welcome"}${firstName ? `, ${firstName}` : ""}`}
-      intro={facts.join(" · ")}
+      title="Dashboard"
+      intro={[profile.name?.trim(), ...facts].filter(Boolean).join(" · ")}
     >
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
         <FounderCardPanel
@@ -101,7 +91,7 @@ export function Dashboard() {
           {strengths.length || blindSpots.length ? (
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <p className="text-[13px] font-medium text-vote-go">
+                <p className="text-[14px] font-medium text-ink">
                   Likely strengths
                 </p>
                 <ul className="mt-2 grid gap-2">
@@ -113,7 +103,7 @@ export function Dashboard() {
                 </ul>
               </div>
               <div>
-                <p className="text-[13px] font-medium text-vote-revise">
+                <p className="text-[14px] font-medium text-ink">
                   Possible blind spots
                 </p>
                 <ul className="mt-2 grid gap-2">
@@ -125,10 +115,10 @@ export function Dashboard() {
                       {b.text}
                       <span
                         className={cn(
-                          "shrink-0 rounded-md px-1.5 py-0.5 text-[11px]",
+                          "shrink-0 font-mono text-[12px]",
                           b.status === "confirmed"
-                            ? "bg-tint-blush text-vote-kill"
-                            : "bg-paper text-ink-soft",
+                            ? "text-vote-kill"
+                            : "text-ink-faint",
                         )}
                       >
                         {b.status === "confirmed" ? "Confirmed" : "Hypothesis"}

@@ -53,7 +53,7 @@ function WithCitations({ text }: Readonly<{ text: string }>) {
           <span
             key={i}
             title={`Proposal ${p.slice(1, -1)}`}
-            className="mx-0.5 inline-block rounded-[5px] bg-paper-deep px-1 align-[1px] font-mono text-[10px] text-ink-soft"
+            className="mx-0.5 inline-block rounded-[5px] bg-paper-deep px-1 align-[1px] font-mono text-[12px] text-ink-soft"
           >
             {p
               .slice(1, -1)
@@ -71,11 +71,11 @@ function WithCitations({ text }: Readonly<{ text: string }>) {
 function Verdict({ report }: Readonly<{ report: Report }>) {
   const recs = parseRecommendations(report.recommendations);
   return (
-    <li className="rounded-[18px] bg-ink p-5 text-paper sm:p-6">
+    <li className="rounded-[16px] bg-ink p-5 text-paper sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-[17px] font-medium">The chair&apos;s verdict</h3>
+        <h3 className="text-[16px] font-medium">The chair&apos;s verdict</h3>
         <VoteChip decision={report.verdict} />
-        <span className="tabular ml-auto text-[28px] leading-none tracking-[-0.04em]">
+        <span className="tabular ml-auto text-[48px] leading-none font-semibold tracking-[-0.03em]">
           {report.overallScore ?? "–"}
           <span className="text-[14px] text-paper/60"> / 100</span>
         </span>
@@ -125,7 +125,7 @@ function Bubble({ m }: Readonly<{ m: Message }>) {
   if (m.authorType === "founder")
     return (
       <li className="flex justify-end">
-        <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-founder px-4 py-2.5 text-[15px] leading-snug whitespace-pre-line text-white">
+        <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-founder px-4 py-2.5 text-[15px] leading-snug whitespace-pre-line text-paper">
           {m.content}
         </div>
       </li>
@@ -253,7 +253,7 @@ export function Composer({
   };
 
   return (
-    <div className="border-t border-border bg-white px-4 pt-3 pb-4 sm:px-6">
+    <div className="border-t border-border bg-card px-4 pt-3 pb-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-1.5">
         {seats.map((id) => (
           <button
@@ -295,7 +295,7 @@ export function Composer({
           placeholder={
             blocked ?? "Answer a question, add a fact, or @mention a seat"
           }
-          className="min-h-11 flex-1 resize-none rounded-[12px] border border-input bg-white px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:bg-paper"
+          className="min-h-11 flex-1 resize-none rounded-[12px] border border-input bg-card px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:bg-paper"
         />
         <button
           type="submit"

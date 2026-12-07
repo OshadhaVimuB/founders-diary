@@ -100,7 +100,7 @@ export function SeatRail({
                   {delta !== 0 && (
                     <span
                       className={cn(
-                        "block text-[11px]",
+                        "block text-[12px]",
                         delta > 0 ? "text-vote-go" : "text-vote-kill",
                       )}
                     >
@@ -212,7 +212,7 @@ export function BoardScores({
       title="Board scores"
       aside={
         overall !== null && (
-          <span className="tabular text-[20px] leading-none tracking-[-0.04em] text-ink">
+          <span className="tabular text-[20px] leading-none text-ink">
             {overall}
             <span className="text-[12px] text-ink-faint"> / 100</span>
           </span>

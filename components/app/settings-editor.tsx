@@ -119,7 +119,7 @@ function Editor({ data }: Readonly<{ data: ProfileData }>) {
                 type="button"
                 onClick={remove}
                 disabled={status === "deleting"}
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-vote-kill px-4 text-[15px] font-medium text-white hover:bg-vote-kill/90 disabled:opacity-50"
+                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-tint-blush px-4 text-[15px] font-medium text-vote-kill hover:bg-vote-kill/20 disabled:opacity-50"
               >
                 {status === "deleting" && (
                   <Loader2 className="size-4 animate-spin" aria-hidden />

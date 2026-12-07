@@ -35,7 +35,7 @@ const modes: { id: Mode; label: string; hint: string }[] = [
 ];
 
 const control =
-  "inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-white px-3 text-[14px] text-ink transition-colors hover:border-ink/30 disabled:opacity-50";
+  "inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[14px] text-ink transition-colors hover:border-ink/30 disabled:opacity-50";
 
 export function MeetingRoom({
   params,
@@ -54,9 +54,7 @@ export function MeetingRoom({
     return (
       <div className="grid min-h-dvh place-items-center bg-paper p-6 text-center">
         <div>
-          <h1 className="text-[24px] tracking-[-0.04em] text-ink">
-            Meeting not found
-          </h1>
+          <h1 className="text-[24px] text-ink">Meeting not found</h1>
           <Link
             href="/entries"
             className="mt-2 inline-block text-[15px] text-ink-soft underline underline-offset-2"
@@ -168,7 +166,7 @@ export function MeetingRoom({
                   className={cn(
                     "h-8 rounded-[8px] px-2.5 text-[13px] transition-colors disabled:opacity-60",
                     meeting.mode === m.id
-                      ? "bg-white text-ink shadow-[0_1px_2px_rgb(18_18_18/0.08)]"
+                      ? "bg-card text-ink shadow-[0_1px_2px_rgb(18_18_18/0.08)]"
                       : "text-ink-soft hover:text-ink",
                   )}
                 >
@@ -216,7 +214,7 @@ export function MeetingRoom({
           />
         </aside>
 
-        <main className="flex min-h-[70dvh] flex-col bg-white lg:min-h-0">
+        <main className="flex min-h-[70dvh] flex-col bg-card lg:min-h-0">
           {stage === "failed" && (
             <p
               role="alert"

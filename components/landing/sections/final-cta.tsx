@@ -11,7 +11,7 @@ export function FinalCta() {
     <section aria-labelledby="final-title" className="px-5 py-24 sm:py-32">
       <h2
         id="final-title"
-        className="mx-auto max-w-[900px] text-center text-[40px] leading-[1.1] text-ink sm:text-[64px] sm:leading-[1.08]"
+        className="home-h1 mx-auto max-w-[900px] text-center text-ink"
       >
         Put{" "}
         <span className="inline-flex translate-y-[-0.08em] -space-x-2 align-middle">
@@ -25,10 +25,7 @@ export function FinalCta() {
           ))}
         </span>{" "}
         seven advisors to work on{" "}
-        <span className="inline-block rotate-[-2deg] rounded-xl bg-tint-butter px-3 align-middle">
-          your idea
-        </span>{" "}
-        tonight
+        <span className="text-signal-ink">your idea</span> tonight
       </h2>
       <div className="mt-10 flex flex-wrap justify-center gap-2">
         <Link href={cta.getStarted.href} className={btn.dark}>

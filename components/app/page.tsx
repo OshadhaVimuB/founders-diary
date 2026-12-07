@@ -17,7 +17,7 @@ export function AppPage({
     <div className="mx-auto w-full max-w-[1080px] px-5 pt-8 pb-20 lg:px-8 lg:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[30px] leading-[1.1] tracking-[-0.04em] text-ink sm:text-[34px]">
+          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.025em] text-ink">
             {title}
           </h1>
           {intro && <p className="mt-1.5 text-[15px] text-ink-soft">{intro}</p>}
@@ -43,12 +43,12 @@ export function Panel({
   return (
     <section
       aria-label={title}
-      className={`rounded-[20px] border border-border bg-white p-5 sm:p-6 ${className ?? ""}`}
+      className={`rounded-[16px] border border-border bg-card p-5 sm:p-6 ${className ?? ""}`}
     >
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && (
-            <h2 className="text-[17px] font-medium text-ink">{title}</h2>
+            <h2 className="text-[16px] font-medium text-ink">{title}</h2>
           )}
           {action}
         </div>

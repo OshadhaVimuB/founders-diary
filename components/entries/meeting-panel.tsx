@@ -91,7 +91,9 @@ export function MeetingPanel({
   };
 
   return (
-    <Panel title={meetings?.length ? "Board meetings" : "Start the board meeting"}>
+    <Panel
+      title={meetings?.length ? "Board meetings" : "Start the board meeting"}
+    >
       {running ? (
         <Link
           href={`/meeting/${running.id}`}
@@ -116,7 +118,7 @@ export function MeetingPanel({
                   className={cn(
                     "cursor-pointer rounded-[14px] border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/30",
                     mode === m.id
-                      ? "border-ink bg-white"
+                      ? "border-ink bg-card"
                       : "border-border hover:border-ink/30",
                   )}
                 >

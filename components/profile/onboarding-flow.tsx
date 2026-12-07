@@ -126,7 +126,7 @@ export function OnboardingFlow() {
       <div className="mx-auto w-full max-w-[640px] px-5 pt-6 pb-20 sm:pt-10">
         {phase === "form" ? (
           <>
-            <h1 className="text-[34px] leading-[1.05] tracking-[-0.04em] text-ink sm:text-[40px]">
+            <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink sm:text-[32px]">
               Set up your board
             </h1>
             <p className="mt-2 text-[16px] text-ink-soft">
@@ -138,7 +138,7 @@ export function OnboardingFlow() {
                 e.preventDefault();
                 submit();
               }}
-              className="mt-7 grid gap-7 rounded-[22px] border border-border bg-white p-5 shadow-card sm:p-7"
+              className="mt-7 grid gap-7 rounded-[16px] border border-border bg-card p-5 shadow-card sm:p-7"
             >
               <TextField
                 label="Your full name"
@@ -197,14 +197,14 @@ export function OnboardingFlow() {
           </>
         ) : (
           <>
-            <h1 className="text-[34px] leading-[1.05] tracking-[-0.04em] text-ink sm:text-[40px]">
+            <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em] text-ink sm:text-[32px]">
               Your Founder Card
             </h1>
             <p className="mt-2 text-[16px] text-ink-soft">
               The board&apos;s first read. Remove anything that doesn&apos;t
               fit.
             </p>
-            <div className="mt-7 rounded-[22px] border border-border bg-white p-5 shadow-card sm:p-7">
+            <div className="mt-7 rounded-[16px] border border-border bg-card p-5 shadow-card sm:p-7">
               {status === "generating" ? (
                 <div className="grid min-h-[300px] place-items-center text-center">
                   <div>

@@ -18,7 +18,7 @@ type Props = Readonly<{
 }>;
 
 const inputClass =
-  "h-11 w-full rounded-[10px] border border-input bg-white px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-ink aria-invalid:border-destructive";
+  "h-11 w-full rounded-[10px] border border-input bg-card px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-ink aria-invalid:border-destructive";
 
 export function Field({
   label,
@@ -89,7 +89,7 @@ export function Choices({
               "inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-left text-[14px] transition-colors",
               on
                 ? "border-ink bg-ink text-paper"
-                : "border-input bg-white text-ink hover:border-ink/40",
+                : "border-input bg-card text-ink hover:border-ink/40",
             )}
           >
             {multiple && on && <Check className="size-3.5" aria-hidden />}

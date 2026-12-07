@@ -41,13 +41,13 @@ function SidebarContent({
         href="/entries/new"
         onClick={onNavigate}
         aria-current={pathname === "/entries/new" ? "page" : undefined}
-        className="mt-4 flex h-10 items-center justify-center gap-2 rounded-[10px] bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-ink/85"
+        className="mt-4 flex h-9 items-center justify-center gap-2 rounded-[10px] bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-ink/85"
       >
         <Plus className="size-4" aria-hidden />
         New entry
       </Link>
       <nav aria-label="App" className="mt-4">
-        <ul className="grid gap-1">
+        <ul className="grid gap-0.5">
           {nav.map(({ href, label, icon: Icon }) => {
             const on =
               pathname === href ||
@@ -59,13 +59,13 @@ function SidebarContent({
                   onClick={onNavigate}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-[10px] border px-2.5 text-[14px] transition-colors",
+                    "flex h-9 items-center gap-2.5 rounded-[10px] border px-2.5 text-[14px] transition-colors",
                     on
-                      ? "border-border bg-white font-medium text-ink shadow-[0_1px_2px_rgb(18_18_18/0.05)]"
+                      ? "border-border bg-card font-medium text-ink"
                       : "border-transparent text-ink-soft hover:bg-paper-deep hover:text-ink",
                   )}
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon className="size-4" strokeWidth={1.5} aria-hidden />
                   {label}
                 </Link>
               </li>

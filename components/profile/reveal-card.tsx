@@ -16,7 +16,7 @@ const statLabels: [string, string][] = [
 ];
 
 const lineInput =
-  "h-10 w-full min-w-0 rounded-[10px] border border-transparent bg-paper px-3 text-[14px] text-ink outline-none transition-colors hover:border-input focus:border-ink focus:bg-white";
+  "h-10 w-full min-w-0 rounded-[10px] border border-transparent bg-paper px-3 text-[14px] text-ink outline-none transition-colors hover:border-input focus:border-ink focus:bg-card";
 
 // Editable list of hypothesis lines with remove and add
 export function EditableList({
@@ -100,8 +100,8 @@ export function SeatPicker({
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-[10px] border pr-3 pl-1.5 text-[14px] transition-colors",
                 on
-                  ? "border-ink bg-white text-ink"
-                  : "border-dashed border-input bg-white text-ink-faint hover:border-ink/40",
+                  ? "border-ink bg-card text-ink"
+                  : "border-dashed border-input bg-card text-ink-faint hover:border-ink/40",
               )}
             >
               <SeatTile
@@ -135,7 +135,7 @@ export function RevealCard({
       <div className="grid gap-5 rounded-[18px] bg-ink p-5 text-paper sm:grid-cols-[1fr_200px] sm:p-6">
         <div>
           <p className="text-[13px] text-paper/60">Founder Card</p>
-          <p className="mt-1 font-heading text-[34px] leading-none tracking-[-0.04em]">
+          <p className="mt-1 font-heading text-[34px] leading-none">
             {reveal.archetypeTitle}
           </p>
           <input
@@ -207,7 +207,7 @@ export function RevealCard({
             maxLength={500}
             value={reveal.summary}
             onChange={(e) => set("summary", e.target.value)}
-            className="mt-2 w-full resize-y rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none focus:border-ink"
+            className="mt-2 w-full resize-y rounded-[10px] border border-input bg-card px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none focus:border-ink"
           />
         </div>
       )}

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, FileText, Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { btn, SeatTile } from "@/components/landing/ui";
+import { btn } from "@/components/landing/ui";
+import { SeatPortrait } from "@/components/seats/portrait";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
 import { MeetingPanel } from "./meeting-panel";
 import { isSeatId } from "@/lib/board/seating";
@@ -54,16 +55,7 @@ const contextLabels: Record<string, string> = {
 function SeatChip({ id }: Readonly<{ id: string }>) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft">
-      {isSeatId(id) ? (
-        <SeatTile seat={id} size="xs" />
-      ) : (
-        <span
-          aria-hidden
-          className="grid size-4 place-items-center rounded-[5px] bg-ink font-mono text-[7px] text-paper"
-        >
-          {seatName(id).slice(0, 2).toUpperCase()}
-        </span>
-      )}
+      <SeatPortrait id={id} size="xs" />
       {seatName(id)}
     </span>
   );
@@ -133,7 +125,7 @@ function GapCheck({
               </span>
               <span
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[11px]",
+                  "rounded-md px-1.5 py-0.5 text-[12px]",
                   severity[g.severity]?.className,
                 )}
               >
@@ -165,7 +157,7 @@ function GapCheck({
                 setStatus("idle");
               }}
               placeholder="Your answer"
-              className="mt-2 w-full resize-y rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-ink-faint focus:border-ink"
+              className="mt-2 w-full resize-y rounded-[10px] border border-input bg-card px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-ink-faint focus:border-ink"
             />
           </li>
         ))}
@@ -304,7 +296,7 @@ function DeletePanel({ id }: Readonly<{ id: string }>) {
                 setFailed(true);
               }
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-vote-kill px-4 text-[15px] font-medium text-white hover:bg-vote-kill/90 disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-tint-blush px-4 text-[15px] font-medium text-vote-kill hover:bg-vote-kill/20 disabled:opacity-50"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
             Delete entry

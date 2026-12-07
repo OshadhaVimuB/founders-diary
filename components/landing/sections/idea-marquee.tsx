@@ -1,6 +1,4 @@
-import { cn } from "@/lib/utils";
-
-const rowA = [
+const ideas = [
   "AI meeting notes app",
   "B2B invoicing tool",
   "Price rise for a café",
@@ -9,8 +7,6 @@ const rowA = [
   "Second-hand bike shop",
   "Hackathon entry",
   "Internal analytics rollout",
-];
-const rowB = [
   "Pet insurance app",
   "Pop-up bakery",
   "Freelancer marketplace",
@@ -21,44 +17,25 @@ const rowB = [
   "Product team proposal",
 ];
 
-function Row({ items, dir }: { items: string[]; dir: "left" | "right" }) {
+export function IdeaMarquee() {
   return (
-    <div className="mask-fade-x flex overflow-hidden">
-      <ul
-        className="motion-loop flex shrink-0 gap-3 pr-3"
-        style={{
-          animation: `marquee-${dir} 40000ms linear infinite`,
-        }}
-      >
-        {[...items, ...items].map((t, i) => (
+    <section
+      aria-labelledby="ideas-title"
+      className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:py-16"
+    >
+      <h2 id="ideas-title" className="text-center text-[15px] text-ink-soft">
+        Sample ideas founders bring to the board
+      </h2>
+      <ul className="mt-5 flex flex-wrap justify-center gap-x-2 gap-y-2">
+        {ideas.map((t) => (
           <li
-            key={i}
-            aria-hidden={i >= items.length}
-            className={cn(
-              "rounded-full border border-border bg-white px-4 py-2 text-[15px] whitespace-nowrap text-ink",
-            )}
+            key={t}
+            className="rounded-lg border border-border px-3 py-1.5 text-[15px] text-ink"
           >
             {t}
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function IdeaMarquee() {
-  return (
-    <section aria-labelledby="ideas-title" className="py-16">
-      <h2
-        id="ideas-title"
-        className="eyebrow px-5 text-center tracking-[0.04em] text-ink-soft"
-      >
-        Sample ideas founders bring to the board
-      </h2>
-      <div className="mt-8 flex flex-col gap-3">
-        <Row items={rowA} dir="left" />
-        <Row items={rowB} dir="right" />
-      </div>
     </section>
   );
 }

@@ -71,8 +71,8 @@ function Editor({ data }: Readonly<{ data: ProfileData }>) {
                     className={cn(
                       "flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors",
                       on
-                        ? "border-ink bg-white"
-                        : "border-border bg-white hover:border-ink/30",
+                        ? "border-ink bg-card"
+                        : "border-border bg-card hover:border-ink/30",
                     )}
                   >
                     <SeatTile

@@ -22,7 +22,7 @@ export function Window({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-white/60 bg-white shadow-card",
+        "overflow-hidden rounded-[16px] border border-border bg-card",
         className,
       )}
     >
@@ -30,9 +30,7 @@ export function Window({
         <p className="truncate text-[13px] text-ink">{title}</p>
         <span className="flex shrink-0 items-center gap-2">
           {aside}
-          <span className="rounded bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-soft uppercase">
-            Sample
-          </span>
+          <span className="font-mono text-[12px] text-ink-faint">Sample</span>
         </span>
       </div>
       <div className={cn("p-4", bodyClassName)}>{children}</div>
@@ -136,7 +134,7 @@ export function You({ text, meta }: { text: string; meta?: string }) {
         {text}
       </div>
       {meta && (
-        <p className="mt-1 text-right text-[11px] text-ink-faint">{meta}</p>
+        <p className="mt-1 text-right text-[12px] text-ink-faint">{meta}</p>
       )}
     </div>
   );
@@ -171,7 +169,7 @@ export function VoteTiles({
 
 export function Divider({ label }: { label: string }) {
   return (
-    <p className="flex items-center gap-3 text-[11px] text-ink-faint">
+    <p className="flex items-center gap-3 text-[12px] text-ink-faint">
       <span className="h-px flex-1 bg-border" />
       {label}
       <span className="h-px flex-1 bg-border" />

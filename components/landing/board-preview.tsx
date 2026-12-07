@@ -63,50 +63,49 @@ function Bubble({ item }: Readonly<{ item: Item }>) {
     return (
       <div className="ml-auto flex max-w-[82%] flex-col items-end gap-1">
         {item.file && (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-paper px-2.5 py-1.5 text-[12px] text-ink-soft">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[12px] text-ink-soft">
             <FileText className="size-3.5" aria-hidden />
             {item.file}
           </span>
         )}
-        <p className="rounded-[18px] rounded-br-md bg-founder px-3.5 py-2 text-[14px] leading-snug text-white [&_span.font-medium]:font-semibold [&_span.font-medium]:!text-white">
+        <p className="rounded-[16px] rounded-br-[6px] bg-ink px-3.5 py-2 text-[14px] leading-snug text-paper [&_span.font-medium]:!text-paper">
           <Mentions text={item.text} />
         </p>
       </div>
     );
   if (item.kind === "vote")
     return (
-      <div className="mx-auto w-full max-w-[360px] rounded-2xl border border-border bg-white p-3.5 text-center shadow-card">
-        <p className="text-[12px] text-ink-soft">The board voted</p>
-        <p className="mt-0.5 font-heading text-[26px] leading-none tracking-[-0.04em] text-ink">
-          Revise
-        </p>
-        <p className="mt-2.5 flex justify-center gap-1.5">
+      <div className="w-full max-w-[440px] rounded-[16px] bg-ink p-4 text-paper">
+        <div className="flex items-center gap-2">
+          <p className="text-[14px] font-medium">The chair&apos;s verdict</p>
+          <span className="rounded-md bg-tint-butter px-1.5 py-0.5 text-[12px] font-medium text-vote-revise">
+            Revise
+          </span>
+        </div>
+        <p className="mt-2 flex gap-1.5">
           {tally.map((t) => (
             <span
               key={t.vote}
-              className={cn(
-                "rounded-md px-2 py-0.5 text-[12px] font-medium",
-                t.className,
-              )}
+              className="tabular rounded-md bg-paper/10 px-2 py-0.5 text-[12px] text-paper"
             >
               {t.count} {t.vote}
             </span>
           ))}
         </p>
-        <p className="mt-2.5 text-[12px] leading-snug text-ink-soft">
+        <p className="mt-3 text-[14px] leading-snug text-paper/85">
           Cap hours, add a consent flow, then bring it back.
         </p>
       </div>
     );
   const s = seatById[item.seat];
   return (
-    <div className="flex max-w-[88%] items-end gap-2">
-      <SeatTile seat={item.seat} size="sm" className="mb-0.5" />
-      <div className="rounded-[18px] rounded-bl-md bg-paper px-3.5 py-2">
-        <p className={cn("text-[12px] font-medium", s.textClass)}>{s.name}</p>
+    <div className="flex max-w-[92%] items-start gap-3">
+      <SeatTile seat={item.seat} size="sm" className="mt-0.5" />
+      <div>
+        <p className="text-[13px] font-medium text-ink">{s.name}</p>
         <p className="text-[14px] leading-snug text-ink">{item.text}</p>
         {item.chip && (
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-tint-mint px-1.5 py-0.5 text-[12px] text-vote-go">
+          <span className="tabular mt-1.5 inline-flex items-center gap-1 rounded-md bg-tint-mint px-1.5 py-0.5 text-[12px] text-vote-go">
             <TrendingUp className="size-3.5" aria-hidden />
             {item.chip}
           </span>
@@ -224,13 +223,13 @@ export function BoardPreview() {
   return (
     <div
       ref={root}
-      className="overflow-hidden rounded-[26px] border border-border bg-white shadow-[0_1px_2px_rgb(18_18_18/0.04),0_30px_60px_-28px_rgb(18_18_18/0.28)]"
+      className="world-app overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_1px_2px_rgb(23_23_23/0.04),0_24px_48px_-24px_rgb(23_23_23/0.22)]"
     >
       {/* Meeting header */}
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-medium text-ink">
-            Board meeting · Afterword v1
+            Board meeting, Afterword v1
           </p>
           <p className="truncate text-[12px] text-ink-soft">
             {typingSeat
@@ -273,14 +272,14 @@ export function BoardPreview() {
                     <span className="block truncate text-[13px] text-ink">
                       {s.name}
                     </span>
-                    <span className="block truncate text-[11px] text-ink-faint">
+                    <span className="block truncate text-[12px] text-ink-faint">
                       {isTyping ? "typing" : s.role}
                     </span>
                   </span>
                   {done && (
                     <span
                       className={cn(
-                        "rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+                        "rounded-md px-1.5 py-0.5 text-[12px] font-medium",
                         voteClass[votes[s.id]],
                       )}
                     >
@@ -297,7 +296,7 @@ export function BoardPreview() {
         <div className="flex min-w-0 flex-col">
           <div
             aria-live="polite"
-            className="flex h-[420px] flex-col justify-end gap-2.5 overflow-hidden bg-white [mask-image:linear-gradient(to_bottom,transparent,#000_48px)] px-4 py-4 sm:px-6"
+            className="flex h-[420px] flex-col justify-end gap-3 overflow-hidden bg-card [mask-image:linear-gradient(to_bottom,transparent,#000_48px)] px-4 py-4 sm:px-6"
           >
             {thread.slice(0, shown).map((item, i) => (
               <div
@@ -312,9 +311,9 @@ export function BoardPreview() {
               </div>
             ))}
             {typingSeat && (
-              <div className="flex items-end gap-2">
+              <div className="flex items-center gap-3">
                 <SeatTile seat={typingSeat} size="sm" />
-                <span className="flex h-9 items-center gap-1 rounded-[18px] rounded-bl-md bg-paper px-3.5">
+                <span className="flex h-6 items-center gap-1">
                   {[0, 1, 2].map((d) => (
                     <span
                       key={d}
@@ -329,10 +328,10 @@ export function BoardPreview() {
           <div className="border-t border-border p-3">
             <Link
               href="#demo"
-              className="group flex h-11 items-center gap-3 rounded-full border border-input bg-white pr-1.5 pl-4 text-[14px] text-ink-faint transition-colors hover:border-ink/40"
+              className="group flex h-12 items-center gap-3 rounded-[12px] border border-input bg-card pr-2 pl-4 text-[14px] text-ink-faint transition-colors hover:border-ink/40"
             >
               <span className="flex-1 truncate">Pitch your own idea</span>
-              <span className="grid size-8 place-items-center rounded-full bg-founder text-white transition-transform group-hover:-translate-y-0.5">
+              <span className="grid size-8 place-items-center rounded-[8px] bg-ink text-paper">
                 <ArrowUp className="size-4" aria-hidden />
               </span>
             </Link>
@@ -343,7 +342,7 @@ export function BoardPreview() {
         <aside className="hidden flex-col border-l border-border p-4 xl:flex">
           <p className="text-[12px] font-medium text-ink-soft">Score</p>
           <p className="mt-1.5 flex items-baseline gap-2">
-            <span className="tabular font-heading text-[44px] leading-none tracking-[-0.04em] text-ink">
+            <span className="tabular text-[44px] leading-none font-medium text-ink">
               {overall}
             </span>
             <span className="text-[12px] text-ink-soft">of 100</span>
@@ -365,11 +364,11 @@ export function BoardPreview() {
                       {v}
                     </span>
                   </span>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper">
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper-deep">
                     <span
                       className={cn(
                         "block h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(.2,.8,.2,1)]",
-                        moved ? "bg-vote-go" : "bg-ink",
+                        moved ? "bg-vote-go" : "bg-ink/80",
                       )}
                       style={{ width: `${v}%` }}
                     />
@@ -398,7 +397,7 @@ export function BoardPreview() {
                       <span className="block text-[13px] leading-snug text-ink">
                         {r.text}
                       </span>
-                      <span className="block text-[11px] text-ink-faint">
+                      <span className="block text-[12px] text-ink-faint">
                         {r.impact} · {r.effort}
                       </span>
                     </span>
