@@ -3,6 +3,7 @@ import { client } from "@/lib/amplify/data";
 import type { Schema } from "@/amplify/data/resource";
 import { buildProfileContext } from "@/lib/prompts/profile-context";
 import { loadProfile, toInput } from "@/lib/profile/api";
+import { deleteMeetingData } from "@/lib/meetings/api";
 
 export type Entry = Schema["Entry"]["type"];
 export type Version = Schema["ProposalVersion"]["type"];
@@ -223,13 +224,14 @@ export async function saveGaps(
     check(await client.models.Entry.update({ id: entry.id, status: "ready" }));
 }
 
-// Deletes the entry, its versions, board config and stored files
+// Deletes the entry, its versions, meetings, board config and stored files
 export async function deleteEntry(id: string) {
   const [versions, configs] = await Promise.all([
     client.models.ProposalVersion.list({ filter: { entryId: { eq: id } } }),
     client.models.BoardConfig.list({ filter: { entryId: { eq: id } } }),
   ]);
   const vs = check(versions);
+  await Promise.all(vs.map((v) => deleteMeetingData(v.id)));
   await Promise.all(
     vs
       .filter((v) => v.s3Key)

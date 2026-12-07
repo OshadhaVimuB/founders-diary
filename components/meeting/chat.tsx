@@ -1,0 +1,324 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Loader2, SendHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { dimensionLabel } from "@/lib/scoring";
+import {
+  MAX_FOUNDER_MESSAGES,
+  handle,
+  parseChanges,
+  parseRecommendations,
+  type Message,
+  type Report,
+} from "@/lib/meetings/api";
+import { SeatAvatar, TypingDots, VoteChip, speakerName } from "./parts";
+
+function Changes({ value }: Readonly<{ value: unknown }>) {
+  const changes = parseChanges(value);
+  if (!changes.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1.5">
+      {changes.map((c) => {
+        const up = c.to > c.from;
+        return (
+          <li
+            key={c.dimension}
+            title={c.reason}
+            className={cn(
+              "tabular inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px]",
+              up ? "bg-tint-mint text-vote-go" : "bg-tint-blush text-vote-kill",
+            )}
+          >
+            {up ? (
+              <ArrowUp className="size-3" aria-hidden />
+            ) : (
+              <ArrowDown className="size-3" aria-hidden />
+            )}
+            {dimensionLabel[c.dimension] ?? c.dimension} {c.from} to {c.to}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Renders [s2.l3] line citations as small markers instead of raw ids
+function WithCitations({ text }: Readonly<{ text: string }>) {
+  const parts = text.split(/(\[s\d+(?:\.l\d+)?(?:,\s*s\d+(?:\.l\d+)?)*\])/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^\[s\d/.test(p) ? (
+          <span
+            key={i}
+            title={`Proposal ${p.slice(1, -1)}`}
+            className="mx-0.5 inline-block rounded-[5px] bg-paper-deep px-1 align-[1px] font-mono text-[10px] text-ink-soft"
+          >
+            {p
+              .slice(1, -1)
+              .replace(/\.l/g, " line ")
+              .replace(/s(\d+)/g, "§$1")}
+          </span>
+        ) : (
+          p.replace(/\s+(?=[.,;])/g, "")
+        ),
+      )}
+    </>
+  );
+}
+
+function Verdict({ report }: Readonly<{ report: Report }>) {
+  const recs = parseRecommendations(report.recommendations);
+  return (
+    <li className="rounded-[18px] bg-ink p-5 text-paper sm:p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="text-[17px] font-medium">The chair&apos;s verdict</h3>
+        <VoteChip decision={report.verdict} />
+        <span className="tabular ml-auto text-[28px] leading-none tracking-[-0.04em]">
+          {report.overallScore ?? "–"}
+          <span className="text-[14px] text-paper/60"> / 100</span>
+        </span>
+      </div>
+      <p className="mt-3 text-[15px] leading-relaxed text-paper/90">
+        {report.chairSummary}
+      </p>
+      {(report.riskiestAssumption || report.experiment) && (
+        <dl className="mt-4 grid gap-3 border-t border-paper/15 pt-4 text-[14px] sm:grid-cols-2">
+          {report.riskiestAssumption && (
+            <div>
+              <dt className="text-paper/60">Riskiest assumption</dt>
+              <dd className="mt-0.5">{report.riskiestAssumption}</dd>
+            </div>
+          )}
+          {report.experiment && (
+            <div>
+              <dt className="text-paper/60">Test it next</dt>
+              <dd className="mt-0.5">{report.experiment}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {recs.length > 0 && (
+        <ol className="mt-4 grid gap-2 border-t border-paper/15 pt-4 text-[14px]">
+          {recs.map((r, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="tabular text-paper/50">{i + 1}</span>
+              <span>
+                {r.text}
+                {r.seatId && (
+                  <span className="text-paper/50">
+                    {" "}
+                    · {speakerName(r.seatId)}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+function Bubble({ m }: Readonly<{ m: Message }>) {
+  if (m.authorType === "founder")
+    return (
+      <li className="flex justify-end">
+        <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-founder px-4 py-2.5 text-[15px] leading-snug whitespace-pre-line text-white">
+          {m.content}
+        </div>
+      </li>
+    );
+  if (m.authorType === "moderator" && m.kind !== "chair")
+    return (
+      <li className="px-6 text-center text-[13px] leading-snug text-ink-soft">
+        {m.content}
+      </li>
+    );
+  if (m.kind === "chair") return null;
+  const id = m.seatId ?? "";
+  return (
+    <li className="flex gap-3">
+      <SeatAvatar id={id} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="font-medium text-ink">{speakerName(id)}</span>
+          {m.kind === "opening" && (
+            <span className="text-ink-faint">Opening view</span>
+          )}
+          {m.kind === "question" && (
+            <span className="rounded-md bg-founder-tint px-1.5 py-0.5 text-[12px] text-founder">
+              Question for you
+            </span>
+          )}
+          {m.kind === "vote" && <VoteChip decision={m.reaction} />}
+        </p>
+        <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-line text-ink">
+          <WithCitations text={m.content} />
+        </p>
+        <Changes value={m.scoreChanges} />
+      </div>
+    </li>
+  );
+}
+
+export function Thread({
+  messages,
+  report,
+  speaker,
+  waiting,
+}: Readonly<{
+  messages: Message[];
+  report: Report | null;
+  speaker?: string | null;
+  waiting: string | null;
+}>) {
+  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const count = messages.length + (report ? 1 : 0) + (speaker ? 1 : 0);
+
+  // Follow new messages unless the founder has scrolled up to read
+  useEffect(() => {
+    const el = box.current;
+    const near = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 240;
+    if (near) end.current?.scrollIntoView({ block: "end" });
+  }, [count]);
+
+  return (
+    <div
+      ref={box}
+      className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+      aria-live="polite"
+      aria-relevant="additions"
+    >
+      <ol className="grid gap-5">
+        {messages.map((m) => (
+          <Bubble key={m.id} m={m} />
+        ))}
+        {report && <Verdict report={report} />}
+      </ol>
+      {(speaker || waiting) && (
+        <p className="mt-5 flex items-center gap-2 text-[13px] text-ink-soft">
+          {speaker ? <SeatAvatar id={speaker} size="sm" /> : null}
+          {speaker ? `${speakerName(speaker)} is typing` : waiting}
+          <TypingDots />
+        </p>
+      )}
+      <div ref={end} />
+    </div>
+  );
+}
+
+export function Composer({
+  seats,
+  used,
+  disabled,
+  onSend,
+}: Readonly<{
+  seats: string[];
+  used: number;
+  disabled: string | null;
+  onSend: (text: string) => Promise<void>;
+}>) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const left = Math.max(0, MAX_FOUNDER_MESSAGES - used);
+  const blocked =
+    disabled ??
+    (left === 0 ? "You've used every message for this meeting." : null);
+
+  const send = async () => {
+    const t = text.trim();
+    if (!t || busy || blocked) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onSend(t);
+      setText("");
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+      input.current?.focus();
+    }
+  };
+
+  const mention = (id: string) => {
+    const h = `${handle(id)} `;
+    setText((t) => (t.includes(h.trim()) ? t : `${h}${t}`));
+    input.current?.focus();
+  };
+
+  return (
+    <div className="border-t border-border bg-white px-4 pt-3 pb-4 sm:px-6">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {seats.map((id) => (
+          <button
+            key={id}
+            type="button"
+            disabled={!!blocked}
+            onClick={() => mention(id)}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border pr-2.5 pl-1 text-[12px] text-ink-soft transition-colors hover:border-ink/30 hover:text-ink disabled:opacity-50"
+          >
+            <SeatAvatar id={id} size="sm" />
+            {handle(id)}
+          </button>
+        ))}
+      </div>
+      <form
+        className="mt-2.5 flex items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <label htmlFor="meeting-message" className="sr-only">
+          Message the board
+        </label>
+        <textarea
+          id="meeting-message"
+          ref={input}
+          rows={2}
+          maxLength={1200}
+          value={text}
+          disabled={!!blocked}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          placeholder={
+            blocked ?? "Answer a question, add a fact, or @mention a seat"
+          }
+          className="min-h-11 flex-1 resize-none rounded-[12px] border border-input bg-white px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:bg-paper"
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          disabled={!text.trim() || busy || !!blocked}
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-ink text-paper transition-colors hover:bg-ink/85 disabled:opacity-40"
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <SendHorizontal className="size-4" aria-hidden />
+          )}
+        </button>
+      </form>
+      <p className="tabular mt-2 text-[12px] text-ink-faint">
+        {failed ? (
+          <span role="alert" className="text-destructive">
+            Your message didn&apos;t send. Try again.
+          </span>
+        ) : blocked ? null : (
+          `${left} of ${MAX_FOUNDER_MESSAGES} messages left. The board replies after the current turn.`
+        )}
+      </p>
+    </div>
+  );
+}

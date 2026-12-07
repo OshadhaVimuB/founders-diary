@@ -7,6 +7,7 @@ import { Check, ChevronDown, FileText, Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn, SeatTile } from "@/components/landing/ui";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
+import { MeetingPanel } from "./meeting-panel";
 import { isSeatId } from "@/lib/board/seating";
 import { seatById } from "@/lib/seats";
 import { categoryLabel, entryStatus, seatName } from "@/lib/entries/categories";
@@ -227,7 +228,9 @@ function ProposalPanel({ version }: Readonly<{ version: Version }>) {
             {version.wordCount
               ? ` · ${version.wordCount.toLocaleString()} words`
               : ""}
-            {sections.length ? ` · ${sections.length} sections` : ""}
+            {sections.length
+              ? ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`
+              : ""}
           </p>
         </div>
       </div>
@@ -449,27 +452,26 @@ export function EntryView({
               }
             />
           ) : version ? (
-            <Panel title="Ready for the board">
-              <p className="text-[15px] text-ink">
-                Your proposal and answers are saved. The board will read them
-                when the meeting starts.
-              </p>
+            <>
+              <MeetingPanel entry={entry} version={version} />
               {parseGaps(version.gaps).some((g) => g.answer?.trim()) && (
-                <ul className="mt-4 grid gap-3">
-                  {parseGaps(version.gaps)
-                    .filter((g) => g.answer?.trim())
-                    .map((g) => (
-                      <li
-                        key={g.id}
-                        className="rounded-xl bg-paper p-3 text-[14px]"
-                      >
-                        <p className="text-ink-soft">{g.question}</p>
-                        <p className="mt-1 text-ink">{g.answer}</p>
-                      </li>
-                    ))}
-                </ul>
+                <Panel title="Your answers before the meeting">
+                  <ul className="grid gap-3">
+                    {parseGaps(version.gaps)
+                      .filter((g) => g.answer?.trim())
+                      .map((g) => (
+                        <li
+                          key={g.id}
+                          className="rounded-xl bg-paper p-3 text-[14px]"
+                        >
+                          <p className="text-ink-soft">{g.question}</p>
+                          <p className="mt-1 text-ink">{g.answer}</p>
+                        </li>
+                      ))}
+                  </ul>
+                </Panel>
               )}
-            </Panel>
+            </>
           ) : null}
           {version && <ProposalPanel version={version} />}
         </div>

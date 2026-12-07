@@ -38,6 +38,7 @@ export const config = {
     "/dashboard/:path*",
     "/board/:path*",
     "/entries/:path*",
+    "/meeting/:path*",
     "/profile/:path*",
     "/settings/:path*",
     "/onboarding/:path*",
