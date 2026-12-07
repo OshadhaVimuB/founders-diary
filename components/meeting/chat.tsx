@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Loader2, SendHorizontal } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Loader2,
+  SendHorizontal,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dimensionLabel } from "@/lib/scoring";
 import {
@@ -116,6 +123,14 @@ function Verdict({ report }: Readonly<{ report: Report }>) {
             </li>
           ))}
         </ol>
+      )}
+      {report.meetingId && (
+        <Link
+          href={`/report/${report.meetingId}`}
+          className="mt-5 inline-flex h-9 items-center gap-2 rounded-[10px] bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:bg-paper/90"
+        >
+          Open the full report <ArrowRight className="size-4" aria-hidden />
+        </Link>
       )}
     </li>
   );

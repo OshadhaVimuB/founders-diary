@@ -38,12 +38,12 @@ export type Recommendation = {
 
 export const MAX_FOUNDER_MESSAGES = 8;
 
-function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
+export function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
   if (res.errors?.length) throw new Error(res.errors[0].message);
   return res.data;
 }
 
-async function listAll<T>(
+export async function listAll<T>(
   fetch: (nextToken?: string | null) => Promise<{
     data: T[];
     nextToken?: string | null;

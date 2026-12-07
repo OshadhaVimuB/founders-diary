@@ -39,7 +39,7 @@ const stageText: Record<string, string> = {
   debating: "In progress",
   voting: "Voting",
   chairing: "Summing up",
-  done: "Finished",
+  done: "Report ready",
   failed: "Stopped",
 };
 
@@ -161,7 +161,7 @@ export function MeetingPanel({
           {meetings.map((m) => (
             <li key={m.id}>
               <Link
-                href={`/meeting/${m.id}`}
+                href={m.stage === "done" ? `/report/${m.id}` : `/meeting/${m.id}`}
                 className="flex items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-[14px] hover:bg-paper"
               >
                 <span className="text-ink">
