@@ -9,7 +9,8 @@ import { SeatTile } from "@/components/landing/ui";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
 import { useProfile } from "@/components/app/use-profile";
 import { FounderCardPanel } from "@/components/profile/founder-card-panel";
-import { EntryList, useEntries } from "@/components/entries/entry-list";
+import { DiaryPanels } from "@/components/diary/diary";
+import { useDiary } from "@/components/diary/use-diary";
 
 const strictnessLabel = {
   mentor: "Mentor",
@@ -25,7 +26,7 @@ const strings = (a?: (string | null)[] | null) =>
 
 export function Dashboard() {
   const { data, error } = useProfile();
-  const { entries } = useEntries();
+  const { diary } = useDiary();
 
   if (!data) return <PageLoading error={error} />;
   const { profile, card } = data;
@@ -138,23 +139,13 @@ export function Dashboard() {
           )}
         </Panel>
 
-        <Panel
-          title="Your diary"
-          className="lg:col-span-2"
-          action={
-            entries?.length ? (
-              <Link href="/entries" className={link}>
-                All entries
-              </Link>
-            ) : undefined
-          }
-        >
-          {entries ? (
-            <EntryList entries={entries} limit={5} />
-          ) : (
-            <p className="text-[14px] text-ink-soft">Loading entries</p>
-          )}
-        </Panel>
+        {diary ? (
+          <DiaryPanels data={diary} />
+        ) : (
+          <Panel title="Your diary" className="lg:col-span-2">
+            <p className="text-[14px] text-ink-soft">Loading your diary</p>
+          </Panel>
+        )}
       </div>
     </AppPage>
   );

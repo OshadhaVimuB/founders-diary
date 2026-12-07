@@ -262,9 +262,12 @@ const schema = a
 
     MemoryChunk: a
       .model({
+        // Explicit so the orchestrator can write records for the founder
+        owner: a.string(),
         sourceType: a.string().required(),
         sourceId: a.id(),
         text: a.string().required(),
+        // Embedding vector as JSON, searched in the orchestrator
         embeddingRef: a.string(),
       })
       .authorization((allow) => [allow.owner()]),

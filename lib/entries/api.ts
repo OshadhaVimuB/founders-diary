@@ -4,6 +4,7 @@ import type { Schema } from "@/amplify/data/resource";
 import { buildProfileContext } from "@/lib/prompts/profile-context";
 import { loadProfile, toInput } from "@/lib/profile/api";
 import { deleteMeetingData } from "@/lib/meetings/api";
+import { deleteDerived } from "@/lib/diary/derived";
 
 export type Entry = Schema["Entry"]["type"];
 export type Version = Schema["ProposalVersion"]["type"];
@@ -204,7 +205,12 @@ export async function loadEntry(id: string) {
     all.find((v) => v.id === entry.currentVersionId) ??
     [...all].sort((a, b) => b.versionNumber - a.versionNumber)[0] ??
     null;
-  return { entry, version, config: check(configs)[0] ?? null };
+  return {
+    entry,
+    version,
+    versions: [...all].sort((a, b) => a.versionNumber - b.versionNumber),
+    config: check(configs)[0] ?? null,
+  };
 }
 
 // Saves gap answers; finishing marks the entry ready for the board
@@ -232,6 +238,7 @@ export async function deleteEntry(id: string) {
   ]);
   const vs = check(versions);
   await Promise.all(vs.map((v) => deleteMeetingData(v.id)));
+  await deleteDerived(id);
   await Promise.all(
     vs
       .filter((v) => v.s3Key)

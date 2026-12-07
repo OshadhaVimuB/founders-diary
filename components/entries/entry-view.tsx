@@ -9,6 +9,8 @@ import { btn } from "@/components/landing/ui";
 import { SeatPortrait } from "@/components/seats/portrait";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
 import { MeetingPanel } from "./meeting-panel";
+import { VersionsPanel } from "./versions-panel";
+import { CommitmentsPanel } from "./commitments-panel";
 import { isSeatId } from "@/lib/board/seating";
 import { seatById } from "@/lib/seats";
 import { categoryLabel, entryStatus, seatName } from "@/lib/entries/categories";
@@ -505,6 +507,12 @@ export function EntryView({
               </dl>
             </Panel>
           )}
+          <VersionsPanel
+            key={version?.id}
+            entryId={entry.id}
+            canRevise={!!version && entry.status !== "meeting"}
+          />
+          <CommitmentsPanel entryId={entry.id} />
           <DeletePanel id={entry.id} />
         </div>
       </div>

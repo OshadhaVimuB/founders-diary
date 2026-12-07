@@ -7,6 +7,7 @@ import { env } from "$amplify/env/orchestrator";
 import type { Schema } from "../../data/resource";
 import { callTool, newUsage } from "../../shared/converse";
 import { personaFor } from "../../shared/seats";
+import { recall, remember } from "./memory";
 import {
   boardScores,
   clampScore,
@@ -28,6 +29,9 @@ import {
   chairJsonSchema,
   chairSystem,
   chairZ,
+  commitmentCheckJsonSchema,
+  commitmentCheckSystem,
+  commitmentCheckZ,
   reviewJsonSchema,
   reviewTask,
   reviewZ,
@@ -718,6 +722,65 @@ async function chairSynthesis(
   return report;
 }
 
+type Commitment = Schema["Commitment"]["type"];
+
+// Memory and open commitments for the context builder; never blocks a meeting
+async function loadMemory(
+  owner: string,
+  entry: Schema["Entry"]["type"],
+  query: string,
+) {
+  const [memories, commitments] = await Promise.all([
+    recall(client, owner, entry.id, query).catch((e) => {
+      console.warn("Recall failed", e);
+      return [] as string[];
+    }),
+    listAll((nextToken) =>
+      client.models.Commitment.list({
+        filter: { entryId: { eq: entry.id }, status: { eq: "open" } },
+        nextToken,
+      }),
+    ).catch(() => [] as Commitment[]),
+  ]);
+  return { memories, commitments: commitments.slice(0, 8) };
+}
+
+// Did this version deliver on the open commitments? Reported in the chat
+async function checkCommitments(
+  run: MeetingRun,
+  version: Schema["ProposalVersion"]["type"],
+  commitments: Commitment[],
+) {
+  if (!commitments.length) return;
+  const out = await structured(commitmentCheckZ, {
+    modelId: env.SMALL_MODEL,
+    system: commitmentCheckSystem,
+    name: "commitment_check",
+    schema: commitmentCheckJsonSchema,
+    maxTokens: 800,
+    temperature: 0.1,
+    usage: run.usage,
+    user: `Commitments:\n${commitments.map((c, i) => `${i + 1}. ${clean(c.text)}`).join("\n")}\n\n<proposal>\n${run.proposal}\n</proposal>`,
+  });
+  const lines: string[] = [];
+  for (const c of out.checks) {
+    const item = commitments[c.n - 1];
+    if (!item) continue;
+    lines.push(`${c.addressed ? "Done" : "Not yet"}: ${item.text}${c.note ? ` (${c.note})` : ""}`);
+    if (c.addressed)
+      await client.models.Commitment.update({
+        id: item.id,
+        checkedInVersionId: version.id,
+      });
+  }
+  if (lines.length)
+    await run.post({
+      authorType: "moderator",
+      kind: "memory",
+      content: `Commitment check:\n${lines.map((l) => `- ${l}`).join("\n")}`,
+    });
+}
+
 export const handler = async (event: Event, ctx: Context) => {
   const meetingId = event.arguments.meetingId;
   const identity = event.identity as { sub?: string; username?: string } | null;
@@ -832,6 +895,11 @@ export const handler = async (event: Event, ctx: Context) => {
       .filter(Boolean)
       .join("\n");
     const allRules = check(rules);
+    const { memories, commitments } = await loadMemory(
+      owner,
+      entry,
+      `${entry.title}\n${version.summary ?? text.slice(0, 1500)}`,
+    );
     const strictness = config?.strictness ?? "balanced";
     const prof = profileText(profile);
 
@@ -855,6 +923,8 @@ export const handler = async (event: Event, ctx: Context) => {
             )
             .map((r) => clean(r.ruleText))
             .slice(0, 5),
+          memories: memories.map(clean),
+          commitments: commitments.map((c) => clean(c.text)),
         }),
       proposal,
     );
@@ -868,6 +938,21 @@ export const handler = async (event: Event, ctx: Context) => {
       kind: "system",
       content: `The board is reading "${clean(entry.title)}". Each seat reviews it on their own first.`,
     });
+    if (memories.length || commitments.length)
+      await run.post({
+        authorType: "moderator",
+        kind: "memory",
+        content: [
+          memories.length
+            ? `The board remembers:\n${memories.map((m) => `- ${m}`).join("\n")}`
+            : "",
+          commitments.length
+            ? `Open commitments to check:\n${commitments.map((c) => `- ${c.text}`).join("\n")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
     if (injection)
       await run.post({
         authorType: "moderator",
@@ -896,7 +981,20 @@ export const handler = async (event: Event, ctx: Context) => {
     }
 
     const votes = await vote(run, version.id);
-    await chairSynthesis(run, entry, version.id, votes);
+    const report = await chairSynthesis(run, entry, version.id, votes);
+    await checkCommitments(run, version, commitments).catch((e) =>
+      console.warn("Commitment check failed", e),
+    );
+    if (report)
+      await remember(client, owner, {
+        entry,
+        versionNumber: version.versionNumber,
+        verdict: report.verdict ?? "revise",
+        score: report.overallScore ?? 0,
+        summary: report.chairSummary ?? "",
+        riskiest: report.riskiestAssumption ?? undefined,
+        answers: gaps,
+      }).catch((e) => console.warn("Memory write failed", e));
     await client.models.Entry.update({ id: entry.id, status: "reported" });
     await run.setMeeting({
       stage: "done",

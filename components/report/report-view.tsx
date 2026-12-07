@@ -24,6 +24,8 @@ import {
 } from "@/lib/meetings/report";
 import { DimensionRadar, RiskHeatmap, SeatScoreGrid } from "./charts";
 import { EvidenceChip, ProposalPanel, type Active } from "./evidence";
+import { AcceptRecommendation, RateFinding } from "./actions";
+import { loadCommitments, type Commitment } from "@/lib/diary/api";
 
 const date = (iso?: string | null) =>
   iso
@@ -75,8 +77,20 @@ function Seated({
 }
 
 function Report({ data }: Readonly<{ data: ReportData }>) {
-  const { meeting, report, entry, version, reviews, votes, findings } = data;
+  const { meeting, report, entry, version, reviews, votes, findings, memory } =
+    data;
   const [active, setActive] = useState<Active>(null);
+  const [committed, setCommitted] = useState<Commitment[] | null>(null);
+  useEffect(() => {
+    if (!entry) return;
+    let live = true;
+    loadCommitments(entry.id)
+      .then((c) => live && setCommitted(c))
+      .catch(() => live && setCommitted([]));
+    return () => {
+      live = false;
+    };
+  }, [entry]);
 
   const bySeat = useMemo(
     () =>
@@ -188,8 +202,8 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
         )}
       </section>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid gap-6">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 gap-6">
           <Panel title="Scores">
             <DimensionRadar scores={dims} />
             <div className="mt-6 border-t border-border pt-5">
@@ -215,6 +229,16 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
                           <span className="text-[12px] text-ink-faint">
                             {speakerName(r.seatId)}
                           </span>
+                        )}
+                        {committed && (
+                          <AcceptRecommendation
+                            entry={entry}
+                            recommendationId={`${report.id}:${i}`}
+                            text={r.text}
+                            accepted={committed.some(
+                              (c) => c.recommendationId === `${report.id}:${i}`,
+                            )}
+                          />
                         )}
                       </p>
                     </div>
@@ -254,6 +278,7 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
                                 onPick={pick}
                               />
                             </span>
+                            <RateFinding finding={f} entry={entry} />
                           </Seated>
                         ))}
                       </ul>
@@ -263,6 +288,21 @@ function Report({ data }: Readonly<{ data: ReportData }>) {
               })}
             </div>
           </Panel>
+
+          {memory.length > 0 && (
+            <Panel title="From earlier entries">
+              <div className="grid gap-4">
+                {memory.map((m, i) => (
+                  <p
+                    key={i}
+                    className="text-[14px] leading-relaxed whitespace-pre-line text-ink"
+                  >
+                    {m}
+                  </p>
+                ))}
+              </div>
+            </Panel>
+          )}
 
           <Panel title="Risk heatmap">
             <RiskHeatmap risks={risks} />
