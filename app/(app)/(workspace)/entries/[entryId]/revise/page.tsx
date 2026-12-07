@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageLoading } from "@/components/app/page";
 import { ReviseFlow } from "@/components/entries/revise-flow";
 
-export const metadata: Metadata = { title: "Revise · Founders Diary" };
+export const metadata: Metadata = { title: "Revise" };
 
 export default function Page({
   params,

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ProsePage } from "@/components/content/prose-page";
 import { about } from "@/lib/content/company";
 
-export const metadata: Metadata = {
-  title: "About · Founders Diary",
-  description: "Why we built an AI board of directors for founders, and what we believe.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "About",
+  description:
+    "Why we built an AI board of directors for founders, and what we believe.",
+  path: "/about",
+});
 
 export default function Page() {
   return (
