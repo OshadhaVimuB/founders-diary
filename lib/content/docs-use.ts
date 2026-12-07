@@ -66,10 +66,10 @@ export const useDocs: Doc[] = [
             t: "table",
             head: ["Category", "Seats"],
             rows: [
-              ["SaaS", "CEO, CTO, CFO, CMO, Customer"],
+              ["SaaS", "CEO, CTO, CFO, CMO, Legal, Customer"],
               ["Marketplace", "CEO, CFO, CMO, Customer, Legal"],
               ["Social impact", "CEO, CFO, Customer, Legal, Impact Officer"],
-              ["Hardware", "CEO, CTO, CFO, Supply Chain, Customer"],
+              ["Hardware", "CEO, CTO, CFO, Supply Chain, Legal, Customer"],
               ["Internal project", "Manager, CTO, CFO, End User"],
               ["Other", "Your own recommended seats from your profile"],
             ],
