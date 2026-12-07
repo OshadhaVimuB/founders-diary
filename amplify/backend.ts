@@ -3,6 +3,7 @@ import { PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { Stack } from "aws-cdk-lib";
 import { auth } from "./auth/resource";
 import { data } from "./data/resource";
+import { boardChat } from "./functions/board-chat/resource";
 import { founderCard } from "./functions/founder-card/resource";
 import { intake } from "./functions/intake/resource";
 import { orchestrator } from "./functions/orchestrator/resource";
@@ -14,6 +15,7 @@ const backend = defineBackend({
   auth,
   data,
   storage,
+  boardChat,
   founderCard,
   intake,
   orchestrator,
@@ -24,6 +26,7 @@ backend.auth.resources.cfnResources.cfnIdentityPool.allowUnauthenticatedIdentiti
 
 // AI functions may call only the configured Bedrock models
 for (const fn of [
+  backend.boardChat.resources.lambda,
   backend.founderCard.resources.lambda,
   backend.intake.resources.lambda,
   backend.orchestrator.resources.lambda,

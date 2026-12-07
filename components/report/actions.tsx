@@ -45,7 +45,7 @@ export function RateFinding({
     <span
       role="group"
       aria-label="Rate this finding"
-      className="mt-2 flex flex-wrap items-center gap-1"
+      className="mt-2 flex flex-wrap items-center gap-1 print:hidden"
     >
       {ratings.map((r) => (
         <button

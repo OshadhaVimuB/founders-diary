@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, LayoutGrid, LifeBuoy, Plus, Users } from "lucide-react";
+import { BookOpen, IdCard, LayoutGrid, LifeBuoy, Plus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/landing/logo";
 import { AccountMenu } from "./account-menu";
@@ -10,7 +10,10 @@ import { AccountMenu } from "./account-menu";
 const groups = [
   {
     label: "Overview",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }],
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
+      { href: "/card", label: "Founder Card", icon: IdCard },
+    ],
   },
   {
     label: "Diary",

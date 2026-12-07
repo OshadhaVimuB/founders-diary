@@ -313,6 +313,21 @@ export const useDocs: Doc[] = [
         ],
       },
       {
+        id: "talk-back",
+        heading: "Answer, challenge and chat",
+        blocks: [
+          {
+            t: "ul",
+            items: [
+              "**Answer** a question under Questions for you. The seat replies and may raise or lower its scores, and the board score updates.",
+              "**Challenge** a finding with facts. The seat defends it, softens it or withdraws it. Weak arguments do not move it.",
+              "**Talk to a seat** opens a private chat about the report. It is not saved.",
+              "**Export PDF** prints the report so you can save it as a PDF.",
+            ],
+          },
+        ],
+      },
+      {
         id: "verdict",
         heading: "Verdict and chair summary",
         blocks: [
