@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSeatId } from "@/lib/board/seating";
 import { seatById } from "@/lib/seats";
@@ -11,6 +10,7 @@ import { SeatTile } from "@/components/landing/ui";
 import { AppPage, PageLoading, Panel } from "@/components/app/page";
 import { useProfile } from "@/components/app/use-profile";
 import { FounderCardPanel } from "@/components/profile/founder-card-panel";
+import { EntryList, useEntries } from "@/components/entries/entry-list";
 
 const strictnessLabel = {
   mentor: "Mentor",
@@ -33,6 +33,7 @@ const strings = (a?: (string | null)[] | null) =>
 
 export function Dashboard() {
   const { data, error } = useProfile();
+  const { entries } = useEntries();
   const hydrated = useHydrated();
 
   if (!data) return <PageLoading error={error} />;
@@ -147,17 +148,22 @@ export function Dashboard() {
           )}
         </Panel>
 
-        <Panel title="Your diary" className="lg:col-span-2">
-          <div className="flex items-start gap-4 rounded-2xl border border-dashed border-input px-5 py-8">
-            <BookOpen
-              className="mt-0.5 size-5 shrink-0 text-ink-soft"
-              aria-hidden
-            />
-            <p className="max-w-[520px] text-[14px] leading-relaxed text-ink-soft">
-              Your entries, scores and commitments will collect here after your
-              first board meeting.
-            </p>
-          </div>
+        <Panel
+          title="Your diary"
+          className="lg:col-span-2"
+          action={
+            entries?.length ? (
+              <Link href="/entries" className={link}>
+                All entries
+              </Link>
+            ) : undefined
+          }
+        >
+          {entries ? (
+            <EntryList entries={entries} limit={5} />
+          ) : (
+            <p className="text-[14px] text-ink-soft">Loading entries</p>
+          )}
         </Panel>
       </div>
     </AppPage>
