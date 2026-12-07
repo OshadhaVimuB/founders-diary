@@ -174,3 +174,16 @@ export function findDisagreements(
   }
   return picked;
 }
+
+// Keeps the chair verdict consistent with the score and the vote split
+export function settleVerdict(
+  verdict: "go" | "revise" | "kill",
+  overall: number,
+  votes: { decision: string }[],
+) {
+  const kills = votes.filter((v) => v.decision === "kill").length;
+  if (verdict === "revise" && overall >= 64 && kills <= 1) return "go";
+  if (verdict === "go" && (overall < 58 || kills >= 2)) return "revise";
+  if (verdict === "kill" && overall >= 42) return "revise";
+  return verdict;
+}

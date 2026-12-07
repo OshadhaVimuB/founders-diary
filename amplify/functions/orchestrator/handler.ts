@@ -17,6 +17,7 @@ import {
   seatAverage,
   type Disagreement,
   type Scores,
+  settleVerdict,
 } from "../../../lib/scoring";
 import {
   linedProposal,
@@ -25,21 +26,25 @@ import {
   type Section,
 } from "./evidence";
 import {
-  DATA_RULE,
   chairJsonSchema,
+  chairSeatLine,
   chairSystem,
+  chairUser,
   chairZ,
   commitmentCheckJsonSchema,
   commitmentCheckSystem,
   commitmentCheckZ,
+  debateSteps,
+  founderReplyTask,
   reviewJsonSchema,
-  reviewTask,
+  reviewUser,
   reviewZ,
   seatSystem,
   turnJsonSchema,
+  turnUser,
   turnZ,
   voteJsonSchema,
-  voteTask,
+  voteUser,
   voteZ,
   type Review,
   type Turn,
@@ -288,8 +293,7 @@ class MeetingRun {
         await this.seatTurn(seat, {
           kind: "reply",
           replyToId: m.id,
-          task: `The founder just said: <founder>${clean(m.content)}</founder>
-Reply to the founder directly in one to three sentences. If the answer is specific and convincing, raise the relevant score and say so. If it is weak or vague, push back and say exactly what is missing. Only change scores your seat can judge. Leave questionForFounder empty.`,
+          task: founderReplyTask(clean(m.content)),
         });
       }
       if (this.lastQuestionSeat) this.lastQuestionSeat = null;
@@ -333,26 +337,13 @@ Reply to the founder directly in one to three sentences. If the answer is specif
         maxTokens: 600,
         temperature: 0.5,
         usage: this.usage,
-        user: [
-          "Board meeting chat so far (most recent last):",
-          this.transcript
-            .slice(-14)
-            .map((l) => l.slice(0, 420))
-            .join("\n") || "(nothing yet)",
-          "",
-          `Your review summary: ${s.review.summary}`,
-          `Your current scores: ${JSON.stringify(s.scores)}`,
-          "",
-          o.task,
-          "Keep the message under 60 words. Use the names of other seats when you answer them.",
-          "Never repeat a point you or another seat already made in the chat. Bring a new argument or fact, or concede.",
-          "Cite line ids only in square brackets, for example [s2.l3].",
-          o.allowQuestion
-            ? "If you need one fact from the founder to settle this, ask it in questionForFounder; otherwise leave it empty."
-            : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
+        user: turnUser({
+          transcript: this.transcript,
+          summary: s.review.summary,
+          scores: s.scores,
+          task: o.task,
+          allowQuestion: o.allowQuestion,
+        }),
       });
     } catch {
       await this.setMeeting({ currentSpeaker: null });
@@ -395,7 +386,7 @@ async function review(
     maxTokens: 2600,
     temperature: 0.4,
     usage: run.usage,
-    user: `${reviewTask}\n\n<proposal>\n${run.proposal}\n</proposal>`,
+    user: reviewUser(run.proposal),
   });
   // Citation verifier: keep verified evidence, label the rest as general
   const cite = <T extends { evidence: string; quote: string }>(items: T[]) =>
@@ -490,28 +481,10 @@ async function debate(run: MeetingRun) {
     });
 
     const participant = run.meeting.mode !== "observer";
-    const steps: { seat: string; task: string }[] = [
-      {
-        seat: topic.low,
-        task: `Topic: ${label}. You scored it ${topic.lowScore}; ${hi} scored ${topic.highScore}. Make your case in two or three sentences, citing the proposal where you can. Address ${hi}.`,
-      },
-      {
-        seat: topic.high,
-        task: `Topic: ${label}. Respond to ${lo}'s last point. Concede and lower your score if they are right; otherwise push back with a specific reason.`,
-      },
-      {
-        seat: topic.low,
-        task: `Topic: ${label}. Respond to ${hi}. Concede and raise your score if they are right; otherwise give your strongest remaining reason in one or two sentences.`,
-      },
-    ];
     const others = run.seatIds.filter(
       (s) => s !== topic.high && s !== topic.low && run.seats[s],
     );
-    if (others.length)
-      steps.push({
-        seat: others[run.turn % others.length],
-        task: `Topic: ${label}. ${hi} and ${lo} disagree. Add one short comment from your seat's perspective: side with one of them, or add the angle they are missing.`,
-      });
+    const steps = debateSteps(topic, others, run.turn);
 
     for (const [i, step] of steps.entries()) {
       if ((await run.checkpoint()) === "vote" || run.timeLeft < 20_000) return;
@@ -566,10 +539,6 @@ async function vote(run: MeetingRun, versionId: string) {
     kind: "system",
     content: "Debate closed. Each seat now votes Go, Revise or Kill.",
   });
-  const transcript = run.transcript
-    .slice(-24)
-    .map((l) => l.slice(0, 300))
-    .join("\n");
   const votes = await Promise.all(
     Object.entries(run.seats).map(async ([seat, s]) => {
       try {
@@ -581,7 +550,11 @@ async function vote(run: MeetingRun, versionId: string) {
           maxTokens: 500,
           temperature: 0.2,
           usage: run.usage,
-          user: `Meeting chat:\n${transcript}\n\nYour review: ${s.review.summary}\nYour current scores: ${JSON.stringify(s.scores)}\n\n${voteTask}`,
+          user: voteUser({
+            transcript: run.transcript,
+            summary: s.review.summary,
+            scores: s.scores,
+          }),
         });
         s.scores = v.scores as Scores;
         await client.models.SeatReview.update({
@@ -627,7 +600,13 @@ async function chairSynthesis(
   const seatLines = Object.entries(run.seats)
     .map(([id, s]) => {
       const v = votes.find((x) => x.seat === id);
-      return `${personaFor(id).name} (avg ${seatAverage(s.scores)}${v ? `, voted ${v.decision}: ${v.reason}` : ""}): ${s.review.summary}\nTop recommendations: ${s.review.recommendations.map((r) => r.text).join(" | ") || "none"}`;
+      return chairSeatLine(
+        id,
+        seatAverage(s.scores),
+        v,
+        s.review.summary,
+        s.review.recommendations.map((r) => r.text),
+      );
     })
     .join("\n\n");
 
@@ -641,20 +620,16 @@ async function chairSynthesis(
       maxTokens: 3000,
       temperature: 0.3,
       usage: run.usage,
-      user: [
-        `Proposal: ${clean(entry.title)} (${entry.category ?? "other"})`,
-        `Board dimension scores: ${JSON.stringify(dims)}; overall ${overall}/100.`,
-        `Seats:\n${seatLines}`,
-        run.founderCount
-          ? `The founder sent ${run.founderCount} message(s); only lines starting "Founder:" are theirs.`
-          : "The founder said nothing in this meeting. Do not mention founder input at all; seats changed their own scores.",
-        `Disagreements debated: ${run.agenda.map((d) => `${dimensionLabel[d.dimension]} (${personaFor(d.high).name} ${d.highScore} vs ${personaFor(d.low).name} ${d.lowScore})`).join("; ") || "none"}`,
-        `Meeting chat:\n${run.transcript
-          .slice(-30)
-          .map((l) => l.slice(0, 300))
-          .join("\n")}`,
-        DATA_RULE,
-      ].join("\n\n"),
+      user: chairUser({
+        title: clean(entry.title),
+        category: entry.category,
+        dims,
+        overall,
+        seatLines,
+        founderCount: run.founderCount,
+        agenda: run.agenda,
+        transcript: run.transcript,
+      }),
     });
   } catch {
     // Small model fallback keeps the meeting finishing if the chair model fails
@@ -669,11 +644,12 @@ async function chairSynthesis(
     });
   }
 
+  const verdict = settleVerdict(chair.verdict, overall, votes);
   const report = check(
     await client.models.BoardReport.create({
       versionId,
       meetingId: run.meeting.id,
-      verdict: chair.verdict,
+      verdict,
       chairSummary: chair.summary,
       dimensionScores: JSON.stringify(dims),
       seatScores: JSON.stringify(bySeat),
@@ -715,7 +691,7 @@ async function chairSynthesis(
     authorType: "moderator",
     kind: "chair",
     seatId: "chair",
-    reaction: chair.verdict,
+    reaction: verdict,
     content: chair.summary,
     scoreChanges: JSON.stringify({ overall, dimensions: dims }),
   });

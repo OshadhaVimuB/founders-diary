@@ -18,10 +18,10 @@ export const defaultSeatIds: SeatId[] = seats.map((s) => s.id);
 
 // Auto-seating by entry category
 export const categorySeats: Record<string, BoardSeatId[]> = {
-  saas: ["ceo", "cto", "cfo", "cmo", "customer"],
+  saas: ["ceo", "cto", "cfo", "cmo", "legal", "customer"],
   marketplace: ["ceo", "cfo", "cmo", "customer", "legal"],
   socialImpact: ["ceo", "cfo", "customer", "legal", "impact"],
-  hardware: ["ceo", "cto", "cfo", "supplyChain", "customer"],
+  hardware: ["ceo", "cto", "cfo", "supplyChain", "legal", "customer"],
   internal: ["manager", "cto", "cfo", "endUser"],
 };
 

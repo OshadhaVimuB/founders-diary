@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // Vendored Impeccable skill files
     ".claude/**",
     ".impeccable/**",
+    "scripts/bench/**",
   ]),
 ]);
 
