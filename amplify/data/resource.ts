@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
 import { founderCard } from "../functions/founder-card/resource";
+import { intake } from "../functions/intake/resource";
 
 const schema = a.schema({
   Strictness: a.enum(["mentor", "balanced", "shark"]),
@@ -64,7 +65,14 @@ const schema = a.schema({
       category: a.string(),
       stage: a.string(),
       contextForm: a.json(),
-      status: a.enum(["draft", "gapCheck", "meeting", "reported", "archived"]),
+      status: a.enum([
+        "draft",
+        "gapCheck",
+        "ready",
+        "meeting",
+        "reported",
+        "archived",
+      ]),
       currentVersionId: a.id(),
       versions: a.hasMany("ProposalVersion", "entryId"),
       boardConfig: a.hasOne("BoardConfig", "entryId"),
@@ -77,8 +85,19 @@ const schema = a.schema({
       entryId: a.id().required(),
       entry: a.belongsTo("Entry", "entryId"),
       versionNumber: a.integer().required(),
+      sourceType: a.enum(["upload", "text"]),
       s3Key: a.string(),
+      fileName: a.string(),
+      // Tiptap HTML for written proposals, so they can be edited again
+      richText: a.string(),
       extractedText: a.string(),
+      wordCount: a.integer(),
+      // [{ id, heading, lines: [{ id, text }] }] for citations
+      sections: a.json(),
+      // One-time summary for long documents
+      summary: a.string(),
+      // [{ id, title, why, question, severity, seatId, answer }]
+      gaps: a.json(),
       diffFromPrevious: a.json(),
       reviews: a.hasMany("SeatReview", "versionId"),
       meetings: a.hasMany("Meeting", "versionId"),
@@ -231,6 +250,45 @@ const schema = a.schema({
     kryptonite: a.string(),
     summary: a.string(),
   }),
+
+  IntakeGap: a.customType({
+    id: a.string(),
+    title: a.string(),
+    why: a.string(),
+    question: a.string(),
+    severity: a.string(),
+    seatId: a.string(),
+  }),
+
+  IntakeResult: a.customType({
+    category: a.string(),
+    sections: a.json(),
+    wordCount: a.integer(),
+    summary: a.string(),
+    gaps: a.ref("IntakeGap").array(),
+  }),
+
+  // Guesses the entry category from the start of the proposal
+  classifyProposal: a
+    .mutation()
+    .arguments({ text: a.string().required() })
+    .returns(a.string())
+    .handler(a.handler.function(intake))
+    .authorization((allow) => [allow.authenticated()]),
+
+  // Sections, line ids, summary for long text, and the gap check
+  runIntake: a
+    .mutation()
+    .arguments({
+      text: a.string().required(),
+      title: a.string().required(),
+      category: a.string().required(),
+      context: a.string(),
+      profile: a.string(),
+    })
+    .returns(a.ref("IntakeResult"))
+    .handler(a.handler.function(intake))
+    .authorization((allow) => [allow.authenticated()]),
 
   // Drafts the Founder Card with the small model (amplify/shared/models.ts)
   generateFounderCard: a
