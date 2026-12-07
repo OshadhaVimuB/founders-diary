@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ProsePage } from "@/components/content/prose-page";
 import { contact } from "@/lib/content/company";
 
-export const metadata: Metadata = {
-  title: "Contact · Founders Diary",
-  description: "How to reach us for help, feedback, data requests or security reports.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Contact",
+  description:
+    "How to reach us for help, feedback, data requests or security reports.",
+  path: "/contact",
+});
 
 export default function Page() {
   return (

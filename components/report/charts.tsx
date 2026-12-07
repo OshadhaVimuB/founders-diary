@@ -3,6 +3,7 @@
 import {
   PolarAngleAxis,
   PolarGrid,
+  PolarRadiusAxis,
   Radar,
   RadarChart,
   ResponsiveContainer,
@@ -20,8 +21,9 @@ import type { Risk } from "@/lib/meetings/report";
 // Board score per dimension on a radar
 export function DimensionRadar({ scores }: Readonly<{ scores: Scores }>) {
   const data = DIMENSIONS.map((d) => ({
-    dimension: dimensionLabel[d],
+    dimension: `${dimensionLabel[d]} ${scores[d]}`,
     score: scores[d],
+    typical: 50,
   }));
   return (
     <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
@@ -33,9 +35,18 @@ export function DimensionRadar({ scores }: Readonly<{ scores: Scores }>) {
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={data} outerRadius="72%">
             <PolarGrid stroke="var(--border)" />
+            <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
             <PolarAngleAxis
               dataKey="dimension"
               tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+            />
+            <Radar
+              dataKey="typical"
+              stroke="var(--muted-foreground)"
+              strokeDasharray="4 4"
+              strokeWidth={1}
+              fill="none"
+              isAnimationActive={false}
             />
             <Radar
               dataKey="score"
@@ -49,6 +60,9 @@ export function DimensionRadar({ scores }: Readonly<{ scores: Scores }>) {
         </ResponsiveContainer>
       </div>
       <ul className="grid gap-2.5">
+        <li className="text-[12px] text-ink-faint">
+          Dashed ring: 50, a typical early proposal
+        </li>
         {DIMENSIONS.map((d) => (
           <li key={d}>
             <div className="flex justify-between text-[13px]">
@@ -151,6 +165,11 @@ export function RiskHeatmap({ risks }: Readonly<{ risks: Placed[] }>) {
           >
             Impact
           </span>
+          <div className="flex flex-col justify-around pb-0 text-[11px] text-ink-faint" aria-hidden>
+            {levels.map((l) => (
+              <span key={l} className="tabular">{l}</span>
+            ))}
+          </div>
           <div className="grid flex-1 grid-cols-5 gap-1">
             {levels.flatMap((impact) =>
               [1, 2, 3, 4, 5].map((likelihood) => {
@@ -163,7 +182,9 @@ export function RiskHeatmap({ risks }: Readonly<{ risks: Placed[] }>) {
                     key={`${impact}-${likelihood}`}
                     className={cn(
                       "flex aspect-square flex-wrap content-center items-center justify-center gap-0.5 rounded-[6px] p-0.5",
-                      heat >= 15
+                      heat >= 20
+                        ? "bg-vote-kill/25"
+                        : heat >= 15
                         ? "bg-tint-blush"
                         : heat >= 8
                           ? "bg-paper-deep"
@@ -173,6 +194,7 @@ export function RiskHeatmap({ risks }: Readonly<{ risks: Placed[] }>) {
                     {here.map((r) => (
                       <span
                         key={r.n}
+                        title={`${r.n}. ${r.title} (${speakerName(r.seatId)})`}
                         className="tabular grid size-5 place-items-center rounded-full bg-ink text-[11px] font-medium text-paper"
                       >
                         {r.n}
@@ -184,7 +206,12 @@ export function RiskHeatmap({ risks }: Readonly<{ risks: Placed[] }>) {
             )}
           </div>
         </div>
-        <p className="mt-1.5 text-center text-[12px] text-ink-faint" aria-hidden>
+        <div className="mt-1 flex justify-around pl-9 text-[11px] text-ink-faint" aria-hidden>
+          {[1, 2, 3, 4, 5].map((l) => (
+            <span key={l} className="tabular">{l}</span>
+          ))}
+        </div>
+        <p className="mt-0.5 text-center text-[12px] text-ink-faint" aria-hidden>
           Likelihood
         </p>
       </div>

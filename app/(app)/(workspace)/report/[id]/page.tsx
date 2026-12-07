@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageLoading } from "@/components/app/page";
 import { ReportView } from "@/components/report/report-view";
 
-export const metadata: Metadata = { title: "Board report · Founders Diary" };
+export const metadata: Metadata = { title: "Board report" };
 
 export default function Page({ params }: PageProps<"/report/[id]">) {
   return (

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
+import { faqJsonLd } from "@/lib/structured-data";
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,11 +16,12 @@ import {
 import { FinalCta } from "@/components/landing/sections/final-cta";
 import { btn } from "@/components/landing/ui";
 
-export const metadata: Metadata = {
-  title: "Pricing · Founders Diary",
+export const metadata: Metadata = pageMetadata({
+  title: "Pricing",
   description:
     "Founders Diary is free during beta. See the plans we intend to offer.",
-};
+  path: "/pricing",
+});
 
 function Value({ v }: { v: string }) {
   if (v === "Yes")
@@ -40,6 +44,7 @@ function Value({ v }: { v: string }) {
 export default function PricingPage() {
   return (
     <>
+      <JsonLd data={faqJsonLd(faqs)} />
       <section
         aria-labelledby="pricing-title"
         className="relative overflow-hidden px-5 pt-16 pb-16 sm:pt-24"

@@ -17,13 +17,37 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: site.title,
+  title: { default: site.title, template: `%s · ${site.name}` },
   description: site.description,
+  applicationName: site.name,
+  keywords: [
+    "AI board of directors",
+    "startup idea validation",
+    "validate startup idea",
+    "pitch feedback",
+    "AI advisory board",
+    "founder journal",
+  ],
+  authors: [{ name: site.name }],
+  creator: site.name,
+  category: "business",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
   openGraph: {
     title: site.title,
     description: site.description,
     siteName: site.name,
     type: "website",
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
@@ -33,7 +57,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0c" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

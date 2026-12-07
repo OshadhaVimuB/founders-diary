@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageLoading } from "@/components/app/page";
 import { MeetingRoom } from "@/components/meeting/meeting-room";
 
-export const metadata: Metadata = { title: "Board meeting · Founders Diary" };
+export const metadata: Metadata = { title: "Board meeting" };
 
 export default function Page({ params }: PageProps<"/meeting/[id]">) {
   return (

@@ -14,5 +14,7 @@ export type Doc = {
   title: string;
   group: string;
   summary: string;
+  // ISO date of the last real edit, for the sitemap
+  updated?: string;
   sections: Section[];
 };

@@ -5,6 +5,9 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { docBySlug, docs, neighbours } from "@/lib/content/docs";
 import { Sections } from "@/components/content/blocks";
 import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
+import { docFaqs, docJsonLd, faqJsonLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
   return docs.map((d) => ({ slug: d.slug }));
@@ -15,7 +18,12 @@ export async function generateMetadata({
 }: PageProps<"/docs/[slug]">): Promise<Metadata> {
   const doc = docBySlug((await params).slug);
   if (!doc) return {};
-  return { title: `${doc.title} · Docs`, description: doc.summary };
+  return pageMetadata({
+    title: `${doc.title} · Docs`,
+    description: doc.summary,
+    path: `/docs/${doc.slug}`,
+    type: "article",
+  });
 }
 
 export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
@@ -27,9 +35,13 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
   return (
     <div className="grid gap-12 xl:grid-cols-[minmax(0,720px)_200px]">
       <article className="min-w-0">
+        <JsonLd data={docJsonLd(doc)} />
+        {doc.slug === "faq" && <JsonLd data={faqJsonLd(docFaqs(doc))} />}
         <p className="text-[14px] text-ink-faint">{doc.group}</p>
         <h1 className="home-h2 mt-2 text-ink">{doc.title}</h1>
-        <p className="mt-4 text-[18px] leading-[1.5] text-ink-soft">{doc.summary}</p>
+        <p className="mt-4 text-[18px] leading-[1.5] text-ink-soft">
+          {doc.summary}
+        </p>
         <div className="mt-12">
           <Sections sections={doc.sections} />
         </div>
@@ -45,7 +57,9 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
               <span className="flex items-center gap-1.5 text-[13px] text-ink-faint">
                 <ArrowLeft className="size-3.5" aria-hidden /> Previous
               </span>
-              <span className="mt-1 block text-[15px] font-medium text-ink">{prev.title}</span>
+              <span className="mt-1 block text-[15px] font-medium text-ink">
+                {prev.title}
+              </span>
             </Link>
           ) : (
             <span />
@@ -58,13 +72,18 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
               <span className="flex items-center justify-end gap-1.5 text-[13px] text-ink-faint">
                 Next <ArrowRight className="size-3.5" aria-hidden />
               </span>
-              <span className="mt-1 block text-[15px] font-medium text-ink">{next.title}</span>
+              <span className="mt-1 block text-[15px] font-medium text-ink">
+                {next.title}
+              </span>
             </Link>
           )}
         </nav>
         <p className="mt-8 text-[14px] text-ink-faint">
           Something missing or wrong?{" "}
-          <Link href="/contact" className="underline underline-offset-2 hover:text-ink">
+          <Link
+            href="/contact"
+            className="underline underline-offset-2 hover:text-ink"
+          >
             Tell us
           </Link>
           . {site.disclaimer}
