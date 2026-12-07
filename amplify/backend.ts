@@ -5,10 +5,18 @@ import { auth } from "./auth/resource";
 import { data } from "./data/resource";
 import { founderCard } from "./functions/founder-card/resource";
 import { intake } from "./functions/intake/resource";
+import { orchestrator } from "./functions/orchestrator/resource";
 import { storage } from "./storage/resource";
 import { MODELS } from "./shared/models";
 
-const backend = defineBackend({ auth, data, storage, founderCard, intake });
+const backend = defineBackend({
+  auth,
+  data,
+  storage,
+  founderCard,
+  intake,
+  orchestrator,
+});
 
 // No guest identities until a feature needs them
 backend.auth.resources.cfnResources.cfnIdentityPool.allowUnauthenticatedIdentities = false;
@@ -17,6 +25,7 @@ backend.auth.resources.cfnResources.cfnIdentityPool.allowUnauthenticatedIdentiti
 for (const fn of [
   backend.founderCard.resources.lambda,
   backend.intake.resources.lambda,
+  backend.orchestrator.resources.lambda,
 ]) {
   const region = Stack.of(fn).region;
   fn.addToRolePolicy(
@@ -28,3 +37,8 @@ for (const fn of [
     }),
   );
 }
+
+// A failed meeting is marked failed; never rerun it on its own
+backend.orchestrator.resources.lambda.configureAsyncInvoke({
+  retryAttempts: 0,
+});

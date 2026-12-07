@@ -8,6 +8,20 @@ const bedrock = new BedrockRuntimeClient();
 
 type JsonSchema = Record<string, unknown>;
 
+// Running token totals for one meeting or request
+export type Usage = { input: number; output: number; calls: number };
+export const newUsage = (): Usage => ({ input: 0, output: 0, calls: 0 });
+
+function track(
+  usage: Usage | undefined,
+  u?: { inputTokens?: number; outputTokens?: number },
+) {
+  if (!usage) return;
+  usage.input += u?.inputTokens ?? 0;
+  usage.output += u?.outputTokens ?? 0;
+  usage.calls += 1;
+}
+
 // Pulls a JSON object out of a text reply, ignoring reasoning or fences
 export function extractJson(text: string): unknown {
   const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, "");
@@ -26,6 +40,7 @@ export async function callTool({
   schema,
   maxTokens = 1500,
   temperature = 0.3,
+  usage,
 }: {
   modelId: string;
   system: string;
@@ -34,6 +49,7 @@ export async function callTool({
   schema: JsonSchema;
   maxTokens?: number;
   temperature?: number;
+  usage?: Usage;
 }): Promise<unknown> {
   const messages: Message[] = [{ role: "user", content: [{ text: user }] }];
   const first = await bedrock.send(
@@ -56,6 +72,7 @@ export async function callTool({
       },
     }),
   );
+  track(usage, first.usage);
   const content = first.output?.message?.content ?? [];
   const tool = content.find((c) => c.toolUse)?.toolUse?.input;
   if (tool) return tool;
@@ -72,6 +89,7 @@ export async function callTool({
       inferenceConfig: { maxTokens, temperature },
     }),
   );
+  track(usage, second.usage);
   const text = (second.output?.message?.content ?? [])
     .map((c) => c.text ?? "")
     .join("");
