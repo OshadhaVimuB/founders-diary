@@ -112,7 +112,11 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
   const params = useSearchParams();
   const { authStatus, route, codeDeliveryDetails, initializeMachine } =
     useAuthenticator((c) => [c.authStatus, c.route, c.codeDeliveryDetails]);
-  const next = safeNext(params.get("next"));
+  // New accounts go straight to onboarding unless a page asked for them
+  const next = safeNext(
+    params.get("next"),
+    mode === "signUp" ? "/onboarding" : "/dashboard",
+  );
   const done = authStatus === "authenticated";
 
   // Re-init Amplify's machine when Next shows this kept-alive page again
