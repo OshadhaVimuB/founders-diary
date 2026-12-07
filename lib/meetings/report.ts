@@ -31,6 +31,8 @@ export type ReportData = {
   reviews: SeatReview[];
   votes: Vote[];
   findings: Finding[];
+  // What the board recalled and the commitment check, as chat text
+  memory: string[];
 };
 
 const arr = <T>(v: unknown) => {
@@ -54,7 +56,7 @@ export async function loadReportData(
 ): Promise<ReportData | null> {
   const meeting = check(await client.models.Meeting.get({ id: meetingId }));
   if (!meeting) return null;
-  const [reports, reviews, votes] = await Promise.all([
+  const [reports, reviews, votes, notes] = await Promise.all([
     listAll((nextToken) =>
       client.models.BoardReport.list({
         filter: { meetingId: { eq: meetingId } },
@@ -73,6 +75,12 @@ export async function loadReportData(
         nextToken,
       }),
     ),
+    listAll((nextToken) =>
+      client.models.DebateMessage.list({
+        filter: { meetingId: { eq: meetingId }, kind: { eq: "memory" } },
+        nextToken,
+      }),
+    ),
   ]);
   const report = reports[0];
   if (!report) return null;
@@ -88,5 +96,8 @@ export async function loadReportData(
   const entry = version
     ? await client.models.Entry.get({ id: version.entryId }).then(check)
     : null;
-  return { meeting, report, entry, version, reviews, votes, findings };
+  const memory = notes
+    .sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0))
+    .map((n) => n.content);
+  return { meeting, report, entry, version, reviews, votes, findings, memory };
 }

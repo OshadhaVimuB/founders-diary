@@ -8,6 +8,7 @@ import { intake } from "./functions/intake/resource";
 import { orchestrator } from "./functions/orchestrator/resource";
 import { storage } from "./storage/resource";
 import { MODELS } from "./shared/models";
+import { EMBED_MODEL } from "./shared/embed";
 
 const backend = defineBackend({
   auth,
@@ -31,7 +32,7 @@ for (const fn of [
   fn.addToRolePolicy(
     new PolicyStatement({
       actions: ["bedrock:InvokeModel"],
-      resources: Object.values(MODELS).map(
+      resources: [...Object.values(MODELS), EMBED_MODEL].map(
         (id) => `arn:aws:bedrock:${region}::foundation-model/${id}`,
       ),
     }),

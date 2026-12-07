@@ -145,6 +145,12 @@ function Bubble({ m }: Readonly<{ m: Message }>) {
         </div>
       </li>
     );
+  if (m.kind === "memory")
+    return (
+      <li className="rounded-[14px] border border-border bg-paper px-4 py-3 text-[14px] leading-snug whitespace-pre-line text-ink-soft">
+        {m.content}
+      </li>
+    );
   if (m.authorType === "moderator" && m.kind !== "chair")
     return (
       <li className="px-6 text-center text-[13px] leading-snug text-ink-soft">

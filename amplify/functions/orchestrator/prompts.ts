@@ -25,6 +25,8 @@ export type SeatContext = {
   profile: string;
   brief: string;
   learnedRules: string[];
+  memories?: string[];
+  commitments?: string[];
   injection: boolean;
 };
 
@@ -47,6 +49,12 @@ export function seatSystem(c: SeatContext) {
       : "",
     c.learnedRules.length
       ? `Lessons from this founder's past feedback on your seat:\n${c.learnedRules.map((r) => `- ${r}`).join("\n")}`
+      : "",
+    c.memories?.length
+      ? `What you remember about this founder from earlier entries (mention one only when it clearly matters, for example "Last time you said..."):\n${c.memories.map((r) => `- ${r}`).join("\n")}`
+      : "",
+    c.commitments?.length
+      ? `Open commitments the founder made after the last meeting (say in your opening whether this version delivers on any):\n${c.commitments.map((r) => `- ${r}`).join("\n")}`
       : "",
     `<profile>\n${c.profile}\n</profile>`,
     c.brief,
@@ -369,3 +377,36 @@ Write the final verdict:
 - recommendations: 3 to 5 concrete next steps, most important first, each tagged with the seat that raised it.
 ${STYLE}
 ${DATA_RULE}`;
+
+export const commitmentCheckJsonSchema = {
+  type: "object",
+  properties: {
+    checks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          n: { type: "integer", description: "Commitment number from the list" },
+          addressed: { type: "boolean" },
+          note: { type: "string", description: "One short line, at most 20 words" },
+        },
+        required: ["n", "addressed", "note"],
+      },
+    },
+  },
+  required: ["checks"],
+};
+
+export const commitmentCheckZ = z.object({
+  checks: list(
+    z.object({
+      n: z.coerce.number(),
+      addressed: z.coerce.boolean(),
+      note: text(160).catch(""),
+    }),
+    10,
+  ),
+});
+
+export const commitmentCheckSystem =
+  "You check whether a revised proposal delivers on commitments the founder made after an earlier board meeting. Mark a commitment addressed only when the proposal text clearly shows it was done. Judge only from the text.";
