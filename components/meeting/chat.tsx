@@ -20,6 +20,7 @@ import {
   type Report,
 } from "@/lib/meetings/api";
 import { SeatAvatar, TypingDots, VoteChip, speakerName } from "./parts";
+import { usePaced } from "./use-paced";
 
 function Changes({ value }: Readonly<{ value: unknown }>) {
   const changes = parseChanges(value);
@@ -197,7 +198,12 @@ export function Thread({
 }>) {
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const count = messages.length + (report ? 1 : 0) + (speaker ? 1 : 0);
+  const paced = usePaced(messages);
+  const shownReport = report && !paced.busy ? report : null;
+  const who = paced.busy ? paced.typing : (speaker ?? null);
+  const note = paced.busy ? null : waiting;
+  const count =
+    paced.visible.length + (shownReport ? 1 : 0) + (who || note ? 1 : 0);
 
   // Follow new messages unless the founder has scrolled up to read
   useEffect(() => {
@@ -214,15 +220,15 @@ export function Thread({
       aria-relevant="additions"
     >
       <ol className="grid gap-5">
-        {messages.map((m) => (
+        {paced.visible.map((m) => (
           <Bubble key={m.id} m={m} />
         ))}
-        {report && <Verdict report={report} />}
+        {shownReport && <Verdict report={shownReport} />}
       </ol>
-      {(speaker || waiting) && (
+      {(who || note) && (
         <p className="mt-5 flex items-center gap-2 text-[13px] text-ink-soft">
-          {speaker ? <SeatAvatar id={speaker} size="sm" /> : null}
-          {speaker ? `${speakerName(speaker)} is typing` : waiting}
+          {who ? <SeatAvatar id={who} size="sm" /> : null}
+          {who ? `${speakerName(who)} is typing` : note}
           <TypingDots />
         </p>
       )}

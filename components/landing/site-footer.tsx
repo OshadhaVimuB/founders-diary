@@ -23,12 +23,22 @@ const columns = [
     ],
   },
   {
+    title: "Resources",
+    links: [
+      { label: "Docs", href: "/docs" },
+      { label: "Quickstart", href: "/docs/quickstart" },
+      { label: "FAQ", href: "/docs/faq" },
+      { label: "Changelog", href: "/changelog" },
+    ],
+  },
+  {
     title: "Company",
     links: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Security", href: "/security" },
       { label: "Log in", href: "/login" },
       { label: "Start free", href: "/signup" },
-      { label: "GitHub", href: "https://github.com" },
-      { label: "Contact", href: "mailto:hello@example.com" },
     ],
   },
 ];
@@ -37,7 +47,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-[#0c0c0c] text-[#f5f5f5]">
       <div className="mx-auto max-w-[1328px] px-5 pt-16 pb-8 sm:px-12">
-        <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
+        <div className="grid gap-12 lg:grid-cols-[1fr_2.4fr]">
           <div>
             <Logo />
             <p className="mt-4 max-w-[300px] text-[15px] leading-snug text-white/60">
@@ -46,7 +56,7 @@ export function SiteFooter() {
           </div>
           <nav
             aria-label="Footer"
-            className="grid grid-cols-2 gap-10 sm:grid-cols-3"
+            className="grid grid-cols-2 gap-10 sm:grid-cols-4"
           >
             {columns.map((c) => (
               <div key={c.title}>
@@ -78,6 +88,9 @@ export function SiteFooter() {
             </Link>
             <Link href="/terms" className="hover:text-white">
               Terms
+            </Link>
+            <Link href="/cookies" className="hover:text-white">
+              Cookies
             </Link>
           </p>
         </div>

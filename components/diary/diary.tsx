@@ -4,11 +4,10 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn } from "@/components/landing/ui";
-import { Panel } from "@/components/app/page";
 import { categoryLabel, entryStatus } from "@/lib/entries/categories";
 import { voteStyle } from "@/components/meeting/parts";
 import type { Diary as DiaryData, DiaryEntry } from "@/lib/diary/api";
-import { ScoreTrend, type TrendPoint } from "./trend";
+import type { TrendPoint } from "./trend";
 
 const date = (iso?: string | null) =>
   iso
@@ -76,7 +75,7 @@ function Strip({ item }: Readonly<{ item: DiaryEntry }>) {
   );
 }
 
-function Timeline({ entries }: Readonly<{ entries: DiaryEntry[] }>) {
+export function Timeline({ entries }: Readonly<{ entries: DiaryEntry[] }>) {
   return (
     <ul className="divide-y divide-border">
       {entries.map((item) => {
@@ -121,7 +120,7 @@ export function trendPoints(data: DiaryData): TrendPoint[] {
         v.report?.overallScore != null
           ? [
               {
-                at: v.report.createdAt ?? "",
+                at: v.report.createdAt,
                 score: v.report.overallScore,
                 title: `${e.entry.title} v${v.version.versionNumber}`,
               },
@@ -133,80 +132,18 @@ export function trendPoints(data: DiaryData): TrendPoint[] {
     .map((p) => ({ label: date(p.at), score: p.score, title: p.title }));
 }
 
-export function DiaryPanels({ data }: Readonly<{ data: DiaryData }>) {
-  const points = trendPoints(data);
-  const open = data.commitments.filter((c) => c.status === "open");
-  const titles = new Map(data.entries.map((e) => [e.entry.id, e.entry.title]));
-
-  if (!data.entries.length)
-    return (
-      <Panel title="Your diary" className="lg:col-span-2">
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-          <BookOpen className="size-5 shrink-0 text-ink-soft" aria-hidden />
-          <p className="max-w-[460px] flex-1 text-[14px] leading-relaxed text-ink-soft">
-            No entries yet. Bring a proposal, pitch or plan and the board checks
-            it for gaps before the meeting.
-          </p>
-          <Link href="/entries/new" className={cn(btn.dark, "h-10 shrink-0")}>
-            <Plus className="size-4" aria-hidden />
-            New entry
-          </Link>
-        </div>
-      </Panel>
-    );
-
+export function EmptyDiary() {
   return (
-    <>
-      <Panel
-        title="Score trend"
-        className={points.length >= 2 ? "" : "lg:col-span-1"}
-      >
-        {points.length >= 2 ? (
-          <ScoreTrend points={points} />
-        ) : (
-          <p className="text-[14px] leading-relaxed text-ink-soft">
-            {points.length
-              ? "One report so far. Revise a proposal and hold another meeting to see the trend."
-              : "Scores appear here after your first board meeting."}
-          </p>
-        )}
-      </Panel>
-      <Panel title="Open commitments">
-        {open.length ? (
-          <ul className="grid gap-3">
-            {open.slice(0, 5).map((c) => (
-              <li key={c.id} className="text-[14px] leading-snug">
-                <span className="block text-ink">{c.text}</span>
-                <Link
-                  href={`/entries/${c.entryId}`}
-                  className="text-[12px] text-ink-soft underline underline-offset-2 hover:text-ink"
-                >
-                  {titles.get(c.entryId) ?? "Entry"}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[14px] leading-relaxed text-ink-soft">
-            Accept a recommendation in a report and it lands here until you keep
-            or drop it.
-          </p>
-        )}
-      </Panel>
-      <Panel
-        title="Your diary"
-        className="lg:col-span-2"
-        action={
-          <Link
-            href="/entries"
-            className="rounded-md text-[14px] text-ink-soft underline underline-offset-2 hover:text-ink"
-          >
-            All entries
-          </Link>
-        }
-      >
-        <Timeline entries={data.entries.slice(0, 6)} />
-      </Panel>
-    </>
+    <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+      <BookOpen className="size-5 shrink-0 text-ink-soft" aria-hidden />
+      <p className="max-w-[460px] flex-1 text-[14px] leading-relaxed text-ink-soft">
+        No entries yet. Bring a proposal, pitch or plan and the board checks it
+        for gaps before the meeting.
+      </p>
+      <Link href="/entries/new" className={cn(btn.dark, "h-10 shrink-0")}>
+        <Plus className="size-4" aria-hidden />
+        New entry
+      </Link>
+    </div>
   );
 }

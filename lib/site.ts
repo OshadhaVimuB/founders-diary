@@ -8,6 +8,10 @@ export const site = {
     "Upload a proposal and get reviewed, debated and scored by an AI board that remembers your journey.",
   tagline: "Your AI board of directors, and the diary that keeps you honest.",
   builtWith: "Built on AWS Amplify and Amazon Bedrock",
+  // Placeholder inbox until a real one exists
+  email: "hello@example.com",
+  // Shown on the legal pages
+  legalUpdated: "7 December 2026",
   disclaimer:
     "The board gives structured guidance, not legal or financial advice.",
 } as const;

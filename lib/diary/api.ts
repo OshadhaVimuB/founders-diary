@@ -1,11 +1,7 @@
 import { client } from "@/lib/amplify/data";
 import type { Schema } from "@/amplify/data/resource";
-import {
-  runIntake,
-  type Entry,
-  type Version,
-} from "@/lib/entries/api";
-import { check, listAll, byTime, type Report } from "@/lib/meetings/api";
+import { runIntake, type Entry } from "@/lib/entries/api";
+import { check, listAll, byTime } from "@/lib/meetings/api";
 import { loadCommitments } from "./derived";
 
 export { loadCommitments };
@@ -13,59 +9,116 @@ export { loadCommitments };
 export type Commitment = Schema["Commitment"]["type"];
 export type Rating = "useful" | "wrong" | "known";
 
+export type DiaryReport = {
+  id: string;
+  meetingId?: string | null;
+  verdict?: "go" | "revise" | "kill" | null;
+  overallScore?: number | null;
+  chairSummary?: string | null;
+  dimensionScores?: unknown;
+  createdAt: string;
+};
+
+export type DiaryVote = {
+  meetingId?: string | null;
+  seatId: string;
+  decision?: "go" | "revise" | "kill" | null;
+};
+
 export type DiaryVersion = {
-  version: Version;
-  report: Report | null;
-  votes: { seatId: string; decision: string }[];
+  version: { id: string; versionNumber: number };
+  report: DiaryReport | null;
 };
 
 export type DiaryEntry = {
-  entry: Entry;
+  entry: {
+    id: string;
+    title: string;
+    category?: string | null;
+    status?: string | null;
+    updatedAt: string;
+  };
   versions: DiaryVersion[];
+};
+
+export type DiaryMeeting = {
+  id: string;
+  entryId?: string | null;
+  stage?: string | null;
 };
 
 export type Diary = {
   entries: DiaryEntry[];
   commitments: Commitment[];
+  meetings: DiaryMeeting[];
+  votes: DiaryVote[];
 };
 
-const byNumber = (a: Version, b: Version) => a.versionNumber - b.versionNumber;
+const byNumber = (a: { versionNumber: number }, b: { versionNumber: number }) =>
+  a.versionNumber - b.versionNumber;
 
-// Everything the diary shows: entries with versions, latest report and votes
+// Only the fields the dashboard needs, so proposal text is never downloaded
 export async function loadDiary(): Promise<Diary> {
-  const [entries, versions, reports, votes, commitments] = await Promise.all([
-    listAll((nextToken) => client.models.Entry.list({ nextToken })),
-    listAll((nextToken) => client.models.ProposalVersion.list({ nextToken })),
-    listAll((nextToken) => client.models.BoardReport.list({ nextToken })),
-    listAll((nextToken) => client.models.Vote.list({ nextToken })),
-    listAll((nextToken) => client.models.Commitment.list({ nextToken })),
-  ]);
-  const out = entries
+  const [entries, versions, reports, meetings, commitments, votes] =
+    await Promise.all([
+      listAll((nextToken) =>
+        client.models.Entry.list({
+          selectionSet: ["id", "title", "category", "status", "updatedAt"],
+          nextToken,
+        }),
+      ),
+      listAll((nextToken) =>
+        client.models.ProposalVersion.list({
+          selectionSet: ["id", "entryId", "versionNumber"],
+          nextToken,
+        }),
+      ),
+      listAll((nextToken) =>
+        client.models.BoardReport.list({
+          selectionSet: [
+            "id",
+            "versionId",
+            "meetingId",
+            "verdict",
+            "overallScore",
+            "chairSummary",
+            "dimensionScores",
+            "createdAt",
+          ],
+          nextToken,
+        }),
+      ),
+      listAll((nextToken) =>
+        client.models.Meeting.list({
+          selectionSet: ["id", "entryId", "stage"],
+          nextToken,
+        }),
+      ),
+      listAll((nextToken) => client.models.Commitment.list({ nextToken })),
+      listAll((nextToken) =>
+        client.models.Vote.list({
+          selectionSet: ["meetingId", "seatId", "decision"],
+          nextToken,
+        }),
+      ),
+    ]);
+  const out: DiaryEntry[] = entries
     .map((entry) => ({
       entry,
       versions: versions
         .filter((v) => v.entryId === entry.id)
         .sort(byNumber)
-        .map((version) => {
-          const report =
+        .map((version) => ({
+          version,
+          report:
             reports
               .filter((r) => r.versionId === version.id)
               .sort(byTime)
-              .at(-1) ?? null;
-          return {
-            version,
-            report,
-            votes: votes
-              .filter((v) => report && v.meetingId === report.meetingId)
-              .map((v) => ({
-                seatId: v.seatId,
-                decision: v.decision ?? "",
-              })),
-          };
-        }),
+              .at(-1) ?? null,
+        })),
     }))
-    .sort((a, b) => (b.entry.updatedAt ?? "").localeCompare(a.entry.updatedAt ?? ""));
-  return { entries: out, commitments };
+    .sort((a, b) => b.entry.updatedAt.localeCompare(a.entry.updatedAt));
+  return { entries: out, commitments, meetings, votes };
 }
 
 // recommendationId is "<reportId>:<index>" so one recommendation is accepted once

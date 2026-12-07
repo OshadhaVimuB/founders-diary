@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/landing/placeholder-page";
+import { ProsePage } from "@/components/content/prose-page";
+import { privacy } from "@/lib/content/legal";
+import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy · Founders Diary" };
+export const metadata: Metadata = {
+  title: "Privacy policy · Founders Diary",
+  description: "What Founders Diary collects, why, who processes it, and your choices.",
+};
 
-// Placeholder until Phase 2 adds Amplify auth and real pages
 export default function Page() {
   return (
-    <PlaceholderPage
-      title="Privacy"
-      body="Proposals are private by default, and you can delete any entry and all derived data at any time. The full privacy policy will be published before launch."
+    <ProsePage
+      title="Privacy policy"
+      intro="Your proposals are private. This policy explains what we collect, why, and the control you have over it."
+      meta={`Last updated ${site.legalUpdated}`}
+      sections={privacy}
+      numbered
     />
   );
 }

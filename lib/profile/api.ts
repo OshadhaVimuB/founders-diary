@@ -28,15 +28,23 @@ function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
   return res.data;
 }
 
-export async function loadProfile(): Promise<{
-  profile: FounderProfile | null;
-  card: FounderCard | null;
-}> {
-  const [p, c] = await Promise.all([
+type Loaded = { profile: FounderProfile | null; card: FounderCard | null };
+let pending: Promise<Loaded> | null = null;
+
+// Callers that ask while a load is in flight share it (sidebar and page)
+export function loadProfile(): Promise<Loaded> {
+  pending ??= Promise.all([
     client.models.FounderProfile.list(),
     client.models.FounderCard.list(),
-  ]);
-  return { profile: check(p)[0] ?? null, card: check(c)[0] ?? null };
+  ])
+    .then(([p, c]) => ({
+      profile: check(p)[0] ?? null,
+      card: check(c)[0] ?? null,
+    }))
+    .finally(() => {
+      pending = null;
+    });
+  return pending;
 }
 
 const nonEmpty = (a?: string[]) =>

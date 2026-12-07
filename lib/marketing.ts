@@ -7,6 +7,7 @@ export const navItems = [
   { label: "Product", href: "/#meeting" },
   { label: "Demo", href: "/#demo" },
   { label: "Pricing", href: "/pricing" },
+  { label: "Docs", href: "/docs" },
 ] as const;
 
 export const builtFor = [
@@ -262,7 +263,7 @@ export const faqs = [
   },
   {
     q: "What files can I upload?",
-    a: "PDF, DOCX and PPTX, or paste text straight into the editor.",
+    a: "PDF and Word (.docx) files up to 10 MB, or paste text straight into the editor.",
   },
   {
     q: "How is it different from asking ChatGPT?",
