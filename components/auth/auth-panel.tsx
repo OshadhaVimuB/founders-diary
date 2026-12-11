@@ -3,13 +3,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fingerprint, Loader2, Mail } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import { backend } from "@/lib/backend/client";
 import { safeNext } from "@/lib/auth/redirect";
 import { cn } from "@/lib/utils";
 
 type Mode = "signIn" | "signUp";
-type Step = Mode | "verify" | "forgot" | "forgotSent" | "linkSent" | "done";
+type Step = Mode | "verify" | "forgot" | "forgotSent" | "done";
 
 const copy: Record<Step, { title: string; text: string }> = {
   signIn: { title: "Welcome back", text: "Your board remembers where you left off." },
@@ -17,7 +17,6 @@ const copy: Record<Step, { title: string; text: string }> = {
   verify: { title: "Check your email", text: "We sent you a link to confirm your address. It can take a minute." },
   forgot: { title: "Reset your password", text: "Enter your email and we will send you a link." },
   forgotSent: { title: "Check your email", text: "If there is an account for that address, a reset link is on its way." },
-  linkSent: { title: "Check your email", text: "We sent you a sign-in link. Open it on this device." },
   done: { title: "Signing you in", text: "Taking you to your board." },
 };
 
@@ -32,9 +31,7 @@ function message(code?: string, fallback?: string) {
     case "PASSWORD_TOO_SHORT":
       return "Use at least 8 characters for your password.";
     case "EMAIL_NOT_VERIFIED":
-      return "Confirm your email first. We can send the link again.";
-    case "PASSKEY_USER_VERIFICATION_REQUIRED":
-      return "Your device didn't verify you. Try again, or use your password.";
+      return "Confirm your email first. Open the link we sent you, or send a new one.";
     default:
       return fallback ?? "Something went wrong. Try again.";
   }
@@ -138,23 +135,7 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
     });
   };
 
-  const magicLink = () =>
-    run("link", async () => {
-      if (!email.trim()) throw new Error("Enter your email first.");
-      const { error: err } = await backend().auth.signIn.magicLink({
-        email,
-        callbackURL: `${origin()}${next}`,
-      });
-      if (err) throw new Error(message(err.code, err.message));
-      setStep("linkSent");
-    });
 
-  const passkey = () =>
-    run("passkey", async () => {
-      const { data, error: err } = await backend().auth.signIn.passkey();
-      if (err || !data?.session) throw new Error(message(err?.code, "That passkey didn't work. Use your password instead."));
-      finish();
-    });
 
   const forgot = (e: FormEvent) => {
     e.preventDefault();
@@ -193,7 +174,7 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
               <input
                 type="email"
                 required
-                autoComplete={step === "signIn" ? "username webauthn" : "email"}
+                autoComplete={step === "signIn" ? "username" : "email"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
@@ -241,25 +222,6 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
               {busy === "password" && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {step === "signIn" ? "Log in" : "Create account"}
             </button>
-            <div className="flex items-center gap-3 text-[12px] text-ink-faint">
-              <span className="h-px flex-1 bg-border" />
-              or
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <button type="button" disabled={!!busy} onClick={magicLink} className={secondary}>
-              {busy === "link" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Mail className="size-4" aria-hidden />}
-              Email me a sign-in link
-            </button>
-            {step === "signIn" && (
-              <button type="button" disabled={!!busy} onClick={passkey} className={secondary}>
-                {busy === "passkey" ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
-                ) : (
-                  <Fingerprint className="size-4" aria-hidden />
-                )}
-                Log in with a passkey
-              </button>
-            )}
           </form>
         )}
 
@@ -286,7 +248,7 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
           </form>
         )}
 
-        {(step === "verify" || step === "forgotSent" || step === "linkSent") && (
+        {(step === "verify" || step === "forgotSent") && (
           <div className="grid gap-4 text-center">
             <Mail className="mx-auto size-8 text-ink-soft" aria-hidden />
             <p className="text-[15px] text-ink">{email}</p>

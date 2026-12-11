@@ -9,7 +9,6 @@ import { deleteProfile, toInput, updateProfile } from "@/lib/profile/api";
 import { btn } from "@/components/landing/ui";
 import { Choices, Field } from "@/components/profile/profile-fields";
 import { AppPage, PageLoading, Panel } from "./page";
-import { Passkeys } from "./passkeys";
 import { resetAccount, useAccount } from "./use-account";
 import { useProfile, type ProfileData } from "./use-profile";
 
@@ -104,7 +103,6 @@ function Editor({ data }: Readonly<{ data: ProfileData }>) {
             <dt className="text-ink-soft">Email</dt>
             <dd className="mt-0.5 text-ink">{account?.email || "…"}</dd>
           </dl>
-          <Passkeys />
         </Panel>
 
         <Panel title="Delete profile" className="border-vote-kill/25">

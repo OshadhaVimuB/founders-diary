@@ -1,23 +1,7 @@
 {
   "name": "founders-diary",
   "env": {
-    "production": {
-      "backend": {
-        // Replaces the root auth block for production: passkeys belong to the real domain
-        "auth": {
-          "appName": "Founders Diary",
-          "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
-          "plugins": {
-            "magicLink": { "enabled": true, "expiresIn": 900 },
-            "passkey": {
-              "enabled": true,
-              "rpId": "foundersdiary.tech",
-              "origins": ["https://foundersdiary.tech"]
-            }
-          }
-        }
-      }
-    },
+    "production": {},
     "preview": {}
   },
   "deploy": {
@@ -29,13 +13,11 @@
     "auth": {
       // Shown to users in sign-in emails and pages
       "appName": "Founders Diary",
+      // Email and password only; new accounts confirm their address before signing in
       "emailAndPassword": {
         "enabled": true,
-        "minPasswordLength": 8
-      },
-      "plugins": {
-        "magicLink": { "enabled": true, "expiresIn": 900 },
-        "passkey": { "enabled": true }
+        "minPasswordLength": 8,
+        "requireEmailVerification": true
       }
     }
   }

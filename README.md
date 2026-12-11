@@ -8,7 +8,7 @@ Next.js 16 (App Router), TypeScript, Tailwind CSS v4, shadcn/ui, Motion, on **AW
 
 - **Hosting:** the Next.js adapter, preview and production environments, managed firewall, rollback.
 - **Backend:** managed PostgreSQL 17 with row level security, the Data API (`@aws-amplifygen3/backend-client-js`) and pgvector for the board's memory.
-- **Sign-in:** email and password, magic links and passkeys (`backend.auth` in `amplify.jsonc`).
+- **Sign-in:** email and password with required email verification (`backend.auth` in `amplify.jsonc`).
 - **Integrations:** Amazon Bedrock (board models and embeddings) and Amazon S3 (original uploads).
 - **Board meetings:** a resumable step engine (`lib/server/meeting/engine.ts`). The open meeting page drives it, and an EventBridge schedule calls `/api/cron/tick` to finish meetings with no tab open.
 

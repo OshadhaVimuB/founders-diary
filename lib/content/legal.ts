@@ -426,7 +426,7 @@ export const security: Section[] = [
           "Data is encrypted in transit with TLS and at rest by the underlying AWS services.",
           "Every table uses row level security, so each account can only ever read and change its own rows.",
           "Permissions follow least privilege: the app's server code can reach only its own database, file bucket and AI models.",
-          "Passwords are handled and hashed by Amplify sign-in. We never see or store them in plain text. You can also sign in with an emailed link or a passkey.",
+          "Passwords are handled and hashed by Amplify sign-in. We never see or store them in plain text. Every account confirms its email address before it can sign in.",
         ],
       },
     ],
