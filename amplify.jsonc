@@ -1,7 +1,23 @@
 {
   "name": "founders-diary",
   "env": {
-    "production": {},
+    "production": {
+      "backend": {
+        // Replaces the root auth block for production: passkeys belong to the real domain
+        "auth": {
+          "appName": "Founders Diary",
+          "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
+          "plugins": {
+            "magicLink": { "enabled": true, "expiresIn": 900 },
+            "passkey": {
+              "enabled": true,
+              "rpId": "foundersdiary.tech",
+              "origins": ["https://foundersdiary.tech"]
+            }
+          }
+        }
+      }
+    },
     "preview": {}
   },
   "deploy": {
