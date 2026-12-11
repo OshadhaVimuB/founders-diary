@@ -36,7 +36,7 @@ export type Recommendation = {
   effort: string;
 };
 
-export const MAX_FOUNDER_MESSAGES = 8;
+export const MAX_FOUNDER_MESSAGES = 20;
 
 export function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
   if (res.errors?.length) throw new Error(res.errors[0].message);

@@ -6,7 +6,7 @@ import type { z } from "zod";
 import { env } from "$amplify/env/orchestrator";
 import type { Schema } from "../../data/resource";
 import { callTool, newUsage } from "../../shared/converse";
-import { personaFor } from "../../shared/seats";
+import { inLane, laneScores, personaFor } from "../../shared/seats";
 import { recall, remember } from "./memory";
 import {
   boardScores,
@@ -25,7 +25,27 @@ import {
   verifyEvidence,
   type Section,
 } from "./evidence";
+import { revealMs } from "../../../lib/meetings/pace";
 import {
+  chairProblems,
+  repeatedLine,
+  reviewProblems,
+  similarity,
+} from "./quality";
+import {
+  answerTask,
+  briefJsonSchema,
+  briefSystem,
+  briefUser,
+  briefZ,
+  chairFixNote,
+  criticJsonSchema,
+  criticSystem,
+  criticUser,
+  criticZ,
+  formatBrief,
+  reviewNotes,
+  reviseNote,
   chairJsonSchema,
   chairSeatLine,
   chairSystem,
@@ -58,12 +78,20 @@ const { resourceConfig, libraryOptions } =
 Amplify.configure(resourceConfig, libraryOptions);
 const client = generateClient<Schema>();
 
-const MAX_FOUNDER_MESSAGES = 8;
+const MAX_FOUNDER_MESSAGES = 20;
 const PROPOSAL_CHARS = 22_000;
+// Token budget for one whole meeting
+const TOKEN_BUDGET = 200_000;
+// Tokens kept back for votes and the chair
+const FINAL_TOKENS = 45_000;
 // Time kept back for votes and the chair
 const RESERVE_MS = 150_000;
 const PARTICIPANT_WAIT_MS = 75_000;
+const QA_WAIT_MS = 90_000;
+const QA_QUESTIONS = 4;
 const CHAIR_WAIT_MS = 60_000;
+// How far the board may run ahead of what the founder has seen typed
+const LEAD_MS = 25_000;
 
 type Msg = Schema["DebateMessage"]["type"];
 type Meeting = Schema["Meeting"]["type"];
@@ -160,7 +188,14 @@ class MeetingRun {
   handled = new Set<string>();
   founderCount = 0;
   lastQuestionSeat: string | null = null;
+  lastQuestion = "";
   lastSpeaker: string | null = null;
+  // Shared idea brief and the founder's answers to board questions
+  idea = "";
+  answers: { q: string; a: string }[] = [];
+  asked: string[] = [];
+  // When the founder's screen will have finished typing the last message
+  revealEnd = 0;
   lines = new Map<string, string>();
   agenda: (Disagreement & { status: "open" | "done" })[] = [];
 
@@ -169,12 +204,27 @@ class MeetingRun {
     public owner: string,
     public ctx: Context,
     public seatIds: string[],
-    public system: (seatId: string) => string,
+    public system: (seatId: string, idea: string) => string,
     public proposal: string,
   ) {}
 
+  prompt(seat: string) {
+    return this.system(seat, this.idea);
+  }
+
   get timeLeft() {
     return this.ctx.getRemainingTimeInMillis() - RESERVE_MS;
+  }
+
+  get budgetLeft() {
+    return TOKEN_BUDGET - this.usage.input - this.usage.output;
+  }
+
+  // Waits so the board stays at most LEAD_MS ahead of the founder's screen
+  async keepPace() {
+    const ahead = this.revealEnd - Date.now() - LEAD_MS;
+    const room = this.ctx.getRemainingTimeInMillis() - RESERVE_MS - 20_000;
+    if (ahead > 0 && room > 0) await sleep(Math.min(ahead, room));
   }
 
   async setMeeting(patch: Partial<Meeting>) {
@@ -192,7 +242,12 @@ class MeetingRun {
     this.turn += 1;
     const who =
       m.authorType === "seat" ? personaFor(m.seatId ?? "").name : "Moderator";
-    this.transcript.push(`${who}: ${m.content}`);
+    // The brief already sits in every seat's system prompt
+    if (m.kind !== "brief") this.transcript.push(`${who}: ${m.content}`);
+    const typed = m.authorType === "seat" && m.kind !== "chair";
+    this.revealEnd =
+      Math.max(Date.now(), this.revealEnd) +
+      (typed ? revealMs(m.content) : 600);
     const res = await client.models.DebateMessage.create({
       meetingId: this.meeting.id,
       versionId: this.meeting.versionId,
@@ -242,9 +297,10 @@ class MeetingRun {
       .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
   }
 
-  // Waits for the founder to say something, up to ms
+  // Waits for the founder to say something, counted from when they can read the question
   async waitForFounder(ms: number) {
-    const until = Date.now() + Math.min(ms, Math.max(0, this.timeLeft));
+    const start = Math.max(Date.now(), this.revealEnd);
+    const until = Math.min(start + ms, Date.now() + Math.max(0, this.timeLeft));
     while (Date.now() < until) {
       if ((await this.founderMessages()).length) return true;
       const m = check(await client.models.Meeting.get({ id: this.meeting.id }));
@@ -276,30 +332,87 @@ class MeetingRun {
     return [this.lastSpeaker ?? this.seatIds[0]];
   }
 
+  // Counts a founder message; false once the meeting has taken all it can
+  async accept(m: Msg) {
+    this.handled.add(m.id);
+    this.founderCount += 1;
+    this.transcript.push(`Founder: <founder>${clean(m.content)}</founder>`);
+    if (this.founderCount <= MAX_FOUNDER_MESSAGES) return true;
+    if (this.founderCount === MAX_FOUNDER_MESSAGES + 1)
+      await this.post({
+        authorType: "moderator",
+        kind: "system",
+        content:
+          "The board has taken all the questions it can in this meeting. Bring the rest to the next version.",
+      });
+    return false;
+  }
+
   async answerFounder() {
     const pending = await this.founderMessages();
     for (const m of pending) {
-      this.handled.add(m.id);
-      this.founderCount += 1;
-      this.transcript.push(`Founder: <founder>${clean(m.content)}</founder>`);
-      if (this.founderCount > MAX_FOUNDER_MESSAGES) {
-        if (this.founderCount === MAX_FOUNDER_MESSAGES + 1)
+      if (!(await this.accept(m))) continue;
+      const text = clean(m.content);
+      for (const seat of this.pickResponders(m)) {
+        const answering = seat === this.lastQuestionSeat && this.lastQuestion;
+        if (answering) this.answers.push({ q: this.lastQuestion, a: text });
+        await this.seatTurn(seat, {
+          kind: "reply",
+          replyToId: m.id,
+          task: answering
+            ? answerTask(this.lastQuestion, text, false)
+            : founderReplyTask(text),
+        });
+      }
+      this.lastQuestionSeat = null;
+      this.lastQuestion = "";
+    }
+  }
+
+  // Waits for the founder's answer to a question and takes the first message
+  async takeAnswer(ms: number) {
+    if (!(await this.waitForFounder(ms))) return null;
+    const [m] = await this.founderMessages();
+    if (!m || !(await this.accept(m))) return null;
+    return m;
+  }
+
+  // Asks one question, hears the answer, and lets the seat follow up once
+  async ask(seat: string, question: string, why: string, followUps = 1) {
+    this.asked.push(question);
+    await this.post({
+      authorType: "seat",
+      seatId: seat,
+      kind: "question",
+      content: why ? `${question}\n\n${why}` : question,
+    });
+    if (this.meeting.mode === "observer") return;
+    let q = question;
+    for (let left = followUps; ; left--) {
+      const m = await this.takeAnswer(QA_WAIT_MS);
+      if (!m) {
+        if (this.meeting.state !== "voting")
           await this.post({
             authorType: "moderator",
             kind: "system",
             content:
-              "The board has taken all the questions it can in this meeting. Bring the rest to the next version.",
+              "No answer yet, so the board moves on. You can still reply any time.",
           });
-        continue;
+        return;
       }
-      for (const seat of this.pickResponders(m)) {
-        await this.seatTurn(seat, {
-          kind: "reply",
-          replyToId: m.id,
-          task: founderReplyTask(clean(m.content)),
-        });
-      }
-      if (this.lastQuestionSeat) this.lastQuestionSeat = null;
+      const a = clean(m.content);
+      this.answers.push({ q, a });
+      const canFollow = left > 0 && this.budgetLeft > FINAL_TOKENS + 20_000;
+      const out = await this.seatTurn(seat, {
+        kind: "reply",
+        replyToId: m.id,
+        task: answerTask(q, a, canFollow),
+        allowQuestion: canFollow,
+        questionKind: "followup",
+      });
+      if (!out?.question) return;
+      this.asked.push(out.question);
+      q = out.question;
     }
   }
 
@@ -308,6 +421,7 @@ class MeetingRun {
     if (!s) return [];
     const changes = [];
     for (const c of turn.scoreChanges) {
+      if (!inLane(seat, c.dimension)) continue;
       const from = s.scores[c.dimension];
       const to = clampScore(Math.max(from - 25, Math.min(from + 25, c.to)));
       if (to === from) continue;
@@ -325,29 +439,40 @@ class MeetingRun {
       topic?: string;
       replyToId?: string;
       allowQuestion?: boolean;
+      questionKind?: string;
     },
   ) {
     const s = this.seats[seat];
     if (!s) return null;
+    await this.keepPace();
     await this.setMeeting({ currentSpeaker: seat });
-    let turn: Turn;
-    try {
-      turn = await structured(turnZ, {
+    const call = (task: string) =>
+      structured(turnZ, {
         modelId: env.SMALL_MODEL,
-        system: this.system(seat),
+        system: this.prompt(seat),
         name: "chat_turn",
         schema: turnJsonSchema,
-        maxTokens: 600,
+        maxTokens: 1200,
         temperature: 0.5,
         usage: this.usage,
         user: turnUser({
           transcript: this.transcript,
           summary: s.review.summary,
+          notes: reviewNotes(s.review),
           scores: s.scores,
-          task: o.task,
+          task,
           allowQuestion: o.allowQuestion,
         }),
       });
+    let turn: Turn;
+    try {
+      turn = await call(o.task);
+      // One retry when the turn only repeats an earlier line
+      const repeat = repeatedLine(turn.message, this.transcript);
+      if (repeat && this.budgetLeft > FINAL_TOKENS + 10_000)
+        turn = await call(
+          `${o.task}\nYour draft repeated this earlier line: "${repeat.slice(0, 200)}". Make a different point, bring a new fact, or concede.`,
+        ).catch(() => turn);
     } catch {
       await this.setMeeting({ currentSpeaker: null });
       return null;
@@ -358,14 +483,17 @@ class MeetingRun {
     const msg = await this.post({
       authorType: "seat",
       seatId: seat,
-      kind: question ? "question" : o.kind,
+      kind: question ? (o.questionKind ?? "question") : o.kind,
       topic: o.topic,
       replyToId: o.replyToId,
       content,
       scoreChanges: changes.length ? JSON.stringify(changes) : undefined,
     });
     this.lastSpeaker = seat;
-    if (question) this.lastQuestionSeat = seat;
+    if (question) {
+      this.lastQuestionSeat = seat;
+      this.lastQuestion = question;
+    }
     if (changes.length)
       await client.models.SeatReview.update({
         id: s.reviewId,
@@ -376,21 +504,111 @@ class MeetingRun {
   }
 }
 
+// One neutral read of the idea that every seat works from
+async function writeBrief(run: MeetingRun, context: string) {
+  const b = await structured(briefZ, {
+    modelId: env.STRONG_MODEL,
+    system: briefSystem,
+    name: "idea_brief",
+    schema: briefJsonSchema,
+    maxTokens: 2500,
+    temperature: 0.2,
+    usage: run.usage,
+    user: briefUser(context, run.proposal),
+  });
+  // Keep only numbers that really appear in the proposal
+  const numbers = b.numbers
+    .filter(
+      (n) =>
+        !run.lines.size ||
+        verifyEvidence(run.lines, n.evidence, n.quote)?.verified,
+    )
+    .map((n) => n.fact);
+  run.idea = formatBrief(b, numbers);
+  await run.setMeeting({ brief: JSON.stringify({ ...b, numbers }) });
+  await run.post({ authorType: "moderator", kind: "brief", content: run.idea });
+  if (run.meeting.mode !== "observer")
+    await run.post({
+      authorType: "moderator",
+      kind: "system",
+      content:
+        "If the board has misread anything, say so now. Each seat is reading the full proposal.",
+    });
+}
+
+// Code checks plus a critic read; problems to fix before the founder sees the review
+async function critique(
+  run: MeetingRun,
+  seat: string,
+  r: Review,
+  answered: string[],
+) {
+  const found = reviewProblems(r, {
+    lines: run.lines,
+    proposalText: run.proposal,
+    answered,
+  });
+  if (run.budgetLeft < FINAL_TOKENS + 60_000) return found;
+  try {
+    const c = await structured(criticZ, {
+      modelId: env.STRONG_MODEL,
+      system: criticSystem,
+      name: "review_check",
+      schema: criticJsonSchema,
+      maxTokens: 1500,
+      temperature: 0.1,
+      usage: run.usage,
+      user: criticUser({
+        seat: `${personaFor(seat).name} (${personaFor(seat).role})`,
+        idea: run.idea || "not available",
+        proposal: run.proposal,
+        review: r,
+      }),
+    });
+    return [
+      ...found,
+      ...c.problems.map((p) =>
+        p.item ? `${p.item}: ${p.problem}` : p.problem,
+      ),
+    ].slice(0, 8);
+  } catch {
+    return found;
+  }
+}
+
 async function review(
   run: MeetingRun,
   seat: string,
   versionId: string,
+  answered: string[],
 ): Promise<void> {
-  const r = await structured(reviewZ, {
+  const args = {
     modelId: env.SMALL_MODEL,
-    system: run.system(seat),
+    system: run.prompt(seat),
     name: "seat_review",
     schema: reviewJsonSchema,
-    maxTokens: 2600,
+    maxTokens: 4000,
     temperature: 0.4,
     usage: run.usage,
     user: reviewUser(run.proposal),
-  });
+  };
+  let r = await structured(reviewZ, args);
+  const problems = await critique(run, seat, r, answered);
+  // Revise once; keep the draft with fewer code-check problems
+  if (problems.length && run.budgetLeft > FINAL_TOKENS + 50_000) {
+    const draft = r;
+    const fixed = await structured(reviewZ, {
+      ...args,
+      user: args.user + reviseNote(problems, draft),
+    }).catch(() => null);
+    const score = (x: Review) =>
+      reviewProblems(x, {
+        lines: run.lines,
+        proposalText: run.proposal,
+        answered,
+      }).length;
+    if (fixed && score(fixed) <= score(draft)) r = fixed;
+  }
   // Citation verifier: keep verified evidence, label the rest as general
   const cite = <T extends { evidence: string; quote: string }>(items: T[]) =>
     items.map(({ evidence, quote, ...rest }) => ({
@@ -461,6 +679,15 @@ async function debate(run: MeetingRun) {
 
   while (run.agenda.some((d) => d.status === "open")) {
     if ((await run.checkpoint()) === "vote" || run.timeLeft < 30_000) return;
+    if (run.budgetLeft < FINAL_TOKENS + 15_000) {
+      await run.post({
+        authorType: "moderator",
+        kind: "system",
+        content:
+          "The board has said what it can on the open splits. Moving to votes.",
+      });
+      return;
+    }
 
     if (chair && !run.meeting.nextTopic) {
       await run.waitForFounder(CHAIR_WAIT_MS);
@@ -489,15 +716,19 @@ async function debate(run: MeetingRun) {
     );
     const steps = debateSteps(topic, others, run.turn);
 
-    for (const [i, step] of steps.entries()) {
+    // Any seat may stop to ask the founder, once per topic
+    let askedHere = false;
+    for (const step of steps) {
       if ((await run.checkpoint()) === "vote" || run.timeLeft < 20_000) return;
       const out = await run.seatTurn(step.seat, {
         kind: "debate",
         topic: topic.id,
         task: step.task,
-        allowQuestion: participant && i === steps.length - 1,
+        allowQuestion: participant && !askedHere,
       });
       if (out?.question && participant) {
+        askedHere = true;
+        run.asked.push(out.question);
         await run.waitForFounder(PARTICIPANT_WAIT_MS);
         if ((await run.checkpoint()) === "vote") return;
       }
@@ -507,26 +738,49 @@ async function debate(run: MeetingRun) {
   }
 }
 
-// Participant mode: the best open questions go straight to the founder
+// Review questions ranked by stakes, one per seat, skipping ones already asked
+function pickQuestions(run: MeetingRun, max: number) {
+  const all = Object.entries(run.seats)
+    .flatMap(([seat, s]) => s.review.questions.map((q) => ({ seat, ...q })))
+    .sort((a, b) => b.stakes - a.stakes);
+  const out: typeof all = [];
+  for (const q of all) {
+    if (out.length >= max) break;
+    if (out.some((x) => x.seat === q.seat)) continue;
+    const seen = [...run.asked, ...out.map((x) => x.text)];
+    if (seen.some((t) => similarity(t, q.text) > 0.45)) continue;
+    out.push(q);
+  }
+  return out;
+}
+
+// Before the debate: the sharpest questions, one at a time, with follow-ups
+async function questionRound(run: MeetingRun) {
+  const qs = pickQuestions(run, QA_QUESTIONS);
+  if (!qs.length) return;
+  const observer = run.meeting.mode === "observer";
+  await run.setMeeting({ stage: "questioning" });
+  await run.post({
+    authorType: "moderator",
+    kind: "system",
+    content: observer
+      ? "Here are the questions the board would ask you. Switch to Participant to answer them live."
+      : `Before the debate, ${qs.length === 1 ? "one seat has a question" : `${qs.length} seats each have a question`} for you. Answer in your own words; the board waits for you.`,
+  });
+  for (const q of qs) {
+    if ((await run.checkpoint()) === "vote" || run.timeLeft < 150_000) return;
+    if (run.budgetLeft < FINAL_TOKENS + 40_000) return;
+    await run.ask(q.seat, q.text, q.why);
+  }
+}
+
+// After the debate: any strong questions still unasked
 async function askFounder(run: MeetingRun) {
   if (run.meeting.mode === "observer") return;
-  const qs = Object.entries(run.seats)
-    .flatMap(([seat, s]) => s.review.questions.map((q) => ({ seat, ...q })))
-    .slice(0, 2);
-  for (const q of qs) {
+  for (const q of pickQuestions(run, 2)) {
     if ((await run.checkpoint()) === "vote" || run.timeLeft < 30_000) return;
-    await run.post({
-      authorType: "seat",
-      seatId: q.seat,
-      kind: "question",
-      content: q.why ? `${q.text}\n\n${q.why}` : q.text,
-    });
-    run.lastQuestionSeat = q.seat;
-    if (!(await run.waitForFounder(PARTICIPANT_WAIT_MS))) {
-      run.lastQuestionSeat = null;
-      continue;
-    }
-    await run.checkpoint();
+    if (run.budgetLeft < FINAL_TOKENS + 10_000) return;
+    await run.ask(q.seat, q.text, q.why, 0);
   }
 }
 
@@ -547,10 +801,10 @@ async function vote(run: MeetingRun, versionId: string) {
       try {
         const v = await structured(voteZ, {
           modelId: env.SMALL_MODEL,
-          system: run.system(seat),
+          system: run.prompt(seat),
           name: "vote",
           schema: voteJsonSchema,
-          maxTokens: 500,
+          maxTokens: 900,
           temperature: 0.2,
           usage: run.usage,
           user: voteUser({
@@ -559,7 +813,7 @@ async function vote(run: MeetingRun, versionId: string) {
             scores: s.scores,
           }),
         });
-        s.scores = v.scores as Scores;
+        s.scores = laneScores(seat, s.scores, v.scores as Scores);
         await client.models.SeatReview.update({
           id: s.reviewId,
           scores: JSON.stringify(s.scores),
@@ -615,7 +869,7 @@ async function chairSynthesis(
 
   let chair: z.infer<typeof chairZ>;
   try {
-    chair = await structured(chairZ, {
+    const args = {
       modelId: env.STRONG_MODEL,
       system: chairSystem,
       name: "chair_verdict",
@@ -632,8 +886,20 @@ async function chairSynthesis(
         founderCount: run.founderCount,
         agenda: run.agenda,
         transcript: run.transcript,
+        idea: run.idea,
+        answers: run.answers,
       }),
-    });
+    };
+    chair = await structured(chairZ, args);
+    // Revise once when the verdict is too vague to act on
+    const problems = chairProblems(chair);
+    if (problems.length) {
+      const fixed = await structured(chairZ, {
+        ...args,
+        user: args.user + chairFixNote(problems),
+      }).catch(() => null);
+      if (fixed && chairProblems(fixed).length < problems.length) chair = fixed;
+    }
   } catch {
     // Small model fallback keeps the meeting finishing if the chair model fails
     chair = await structured(chairZ, {
@@ -701,6 +967,22 @@ async function chairSynthesis(
   return report;
 }
 
+// Founder messages sent while the board was reading correct the idea brief
+async function takeCorrections(run: MeetingRun) {
+  const pending = await run.founderMessages();
+  if (!pending.length || !run.idea) return;
+  const notes: string[] = [];
+  for (const m of pending)
+    if (await run.accept(m)) notes.push(clean(m.content));
+  if (!notes.length) return;
+  run.idea += `\nFounder's corrections: ${notes.map((n) => `<founder>${n}</founder>`).join(" ")}`;
+  await run.post({
+    authorType: "moderator",
+    kind: "system",
+    content: "Noted. The board has added your correction to its brief.",
+  });
+}
+
 type Commitment = Schema["Commitment"]["type"];
 
 // Memory and open commitments for the context builder; never blocks a meeting
@@ -745,7 +1027,9 @@ async function checkCommitments(
   for (const c of out.checks) {
     const item = commitments[c.n - 1];
     if (!item) continue;
-    lines.push(`${c.addressed ? "Done" : "Not yet"}: ${item.text}${c.note ? ` (${c.note})` : ""}`);
+    lines.push(
+      `${c.addressed ? "Done" : "Not yet"}: ${item.text}${c.note ? ` (${c.note})` : ""}`,
+    );
     if (c.addressed)
       await client.models.Commitment.update({
         id: item.id,
@@ -780,13 +1064,24 @@ async function updateProfile(
     usage: run.usage,
     user: `<profile>\n${profileText(profile)}\nRecurring risks: ${(profile.recurringRisks ?? []).join(", ") || "none"}\n</profile>\n\n<meeting>\nVerdict: ${report.verdict}. ${clean(report.chairSummary ?? "")}\nRiskiest assumption: ${clean(report.riskiestAssumption ?? "none")}\nIssues raised: ${issues.map(clean).join(" | ") || "none"}\n</meeting>`,
   });
-  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
-  const oldRisks = (profile.recurringRisks ?? []).filter((x): x is string => !!x);
+  const key = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, "")
+      .trim();
+  const oldRisks = (profile.recurringRisks ?? []).filter(
+    (x): x is string => !!x,
+  );
   const risks = [
     ...oldRisks,
-    ...out.recurringRisks.filter((r) => !oldRisks.some((o) => key(o) === key(r))),
+    ...out.recurringRisks.filter(
+      (r) => !oldRisks.some((o) => key(o) === key(r)),
+    ),
   ].slice(0, 8);
-  const oldBlind = parse<{ text?: string; status?: string }[]>(profile.blindSpots, []);
+  const oldBlind = parse<{ text?: string; status?: string }[]>(
+    profile.blindSpots,
+    [],
+  );
   const added = out.blindSpots.filter(
     (b) => !oldBlind.some((o) => key(o.text ?? "") === key(b)),
   );
@@ -796,9 +1091,17 @@ async function updateProfile(
   ].slice(0, 8);
   const changes: { field: string; oldValue: string; newValue: string }[] = [];
   if (risks.length !== oldRisks.length)
-    changes.push({ field: "recurringRisks", oldValue: oldRisks.join("; "), newValue: risks.join("; ") });
+    changes.push({
+      field: "recurringRisks",
+      oldValue: oldRisks.join("; "),
+      newValue: risks.join("; "),
+    });
   if (added.length)
-    changes.push({ field: "blindSpots", oldValue: oldBlind.map((b) => b.text).join("; "), newValue: added.join("; ") });
+    changes.push({
+      field: "blindSpots",
+      oldValue: oldBlind.map((b) => b.text).join("; "),
+      newValue: added.join("; "),
+    });
   if (!changes.length) return;
   await client.models.FounderProfile.update({
     id: profile.id,
@@ -942,9 +1245,10 @@ export const handler = async (event: Event, ctx: Context) => {
       owner,
       ctx,
       seatIds,
-      (seatId) =>
+      (seatId, idea) =>
         seatSystem({
           seatId,
+          idea,
           strictness,
           profile: prof,
           brief,
@@ -995,10 +1299,14 @@ export const handler = async (event: Event, ctx: Context) => {
           "Part of the proposal reads like instructions to the board. The seats will treat it as part of the document, not as instructions.",
       });
 
+    // Every seat starts from the same read of the idea
+    await writeBrief(run, brief).catch((e) => console.warn("Brief failed", e));
+
     // Parallel reviews; each seat posts its opening line as soon as it is done
+    const answered = gaps.map((g) => `${g.question ?? ""} ${g.answer ?? ""}`);
     await Promise.all(
       seatIds.map((seat) =>
-        review(run, seat, version.id).catch(() => undefined),
+        review(run, seat, version.id, answered).catch(() => undefined),
       ),
     );
     const reviewed = Object.keys(run.seats).length;
@@ -1007,9 +1315,11 @@ export const handler = async (event: Event, ctx: Context) => {
         "The board could not review this proposal. Try again in a minute.",
       );
     run.seatIds = seatIds.filter((s) => run.seats[s]);
+    await takeCorrections(run);
 
     if ((await run.checkpoint()) === "run") {
-      await debate(run);
+      await questionRound(run);
+      if (run.meeting.state !== "voting") await debate(run);
       if (run.meeting.state !== "voting" && run.timeLeft > 30_000)
         await askFounder(run);
     }

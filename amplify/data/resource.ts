@@ -160,6 +160,7 @@ const schema = a
         stage: a.enum([
           "queued",
           "reviewing",
+          "questioning",
           "debating",
           "voting",
           "chairing",
@@ -170,6 +171,8 @@ const schema = a
         currentSpeaker: a.string(),
         // Disagreements found after reviews: [{ id, dimension, high, low, gap, status }]
         agenda: a.json(),
+        // How the board understood the idea, written before the reviews
+        brief: a.json(),
         // Chair mode: the topic id the founder picked next
         nextTopic: a.string(),
         error: a.string(),

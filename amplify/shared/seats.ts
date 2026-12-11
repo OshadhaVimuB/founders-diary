@@ -13,6 +13,8 @@ export type Persona = {
   stay: string;
   // A sample line, for tone only
   sample: string;
+  // Score dimensions this seat may move after its review
+  lane: string[];
 };
 
 export const PERSONAS: Record<string, Persona> = {
@@ -35,6 +37,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "detailed unit economics, legal citations and build estimates",
     sample: "Is this the one thing you should be doing?",
+    lane: ["market", "execution", "originality"],
   },
   cto: {
     name: "CTO",
@@ -56,6 +59,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "pricing, market size and legal advice",
     sample: "Buildable, but not in the time you think.",
+    lane: ["feasibility", "risk", "execution"],
   },
   cfo: {
     name: "CFO",
@@ -75,6 +79,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "technical architecture and brand or tone",
     sample: "Show me how this makes money.",
+    lane: ["financials", "risk"],
   },
   cmo: {
     name: "CMO",
@@ -94,6 +99,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "legal analysis, build effort and detailed cost models",
     sample: "Who exactly is this for?",
+    lane: ["market", "originality"],
   },
   legal: {
     name: "Legal",
@@ -113,6 +119,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "market size, product design and pricing",
     sample: "You're storing user data. Where's the privacy plan?",
+    lane: ["risk"],
   },
   customer: {
     name: "Customer",
@@ -134,6 +141,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "investor language, architecture and legal citations",
     sample: "Would I pay for this? Maybe. Convince me.",
+    lane: ["market", "originality"],
   },
   investor: {
     name: "Investor",
@@ -153,6 +161,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "day-to-day usability and legal citations",
     sample: "What stops a bigger company copying you?",
+    lane: ["market", "originality", "execution", "financials"],
   },
   impact: {
     name: "Impact Officer",
@@ -172,6 +181,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "investor returns and product pricing",
     sample: "Tonnes moved is an output. What changed for the people eating it?",
+    lane: ["market", "risk", "execution"],
   },
   supplyChain: {
     name: "Supply Chain",
@@ -192,6 +202,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "brand, investor and legal opinions",
     sample: "Who builds the thousandth unit, and in how many weeks?",
+    lane: ["feasibility", "financials", "execution", "risk"],
   },
   manager: {
     name: "Manager",
@@ -211,6 +222,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "startup fundraising",
     sample: "Who owns this on Monday morning?",
+    lane: ["execution", "risk", "financials"],
   },
   endUser: {
     name: "End User",
@@ -229,6 +241,7 @@ export const PERSONAS: Record<string, Persona> = {
     ],
     stay: "investor, legal and architecture language",
     sample: "That is two more clicks every shift. Why?",
+    lane: ["feasibility", "execution"],
   },
 };
 
@@ -242,4 +255,21 @@ export const personaFor = (id: string): Persona =>
     flags: [],
     stay: "",
     sample: "",
+    lane: [],
   };
+
+// Seats move only the scores their role can judge; an empty lane means all
+export const inLane = (seatId: string, dimension: string) => {
+  const lane = personaFor(seatId).lane;
+  return !lane.length || lane.includes(dimension);
+};
+
+// New scores with everything outside the seat's lane kept as it was
+export const laneScores = <T extends Record<string, number>>(
+  seatId: string,
+  current: T,
+  next: T,
+): T =>
+  Object.fromEntries(
+    Object.keys(current).map((d) => [d, inLane(seatId, d) ? next[d] : current[d]]),
+  ) as T;

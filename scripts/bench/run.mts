@@ -1,13 +1,16 @@
 // Offline board meeting: real prompts and schemas, no database. Usage:
 // npx tsx scripts/bench/run.mts --label baseline --reps 3 [--only M1-dockhand,K1-picksai] [--strict balanced]
 import { mkdirSync, writeFileSync } from "node:fs";
+import { chairProblems, repeatedLine, reviewProblems } from "../../amplify/functions/orchestrator/quality";
 import {
+  briefJsonSchema, briefSystem, briefUser, briefZ, chairFixNote, criticJsonSchema, criticSystem, criticUser, criticZ,
+  formatBrief, reviewNotes, reviseNote,
   chairJsonSchema, chairSeatLine, chairSystem, chairUser, chairZ, debateSteps,
   reviewJsonSchema, reviewUser, reviewZ, seatSystem, turnJsonSchema, turnUser, turnZ,
   voteJsonSchema, voteUser, voteZ,
 } from "../../amplify/functions/orchestrator/prompts";
 import { linedProposal, looksLikeInjection, verifyEvidence } from "../../amplify/functions/orchestrator/evidence";
-import { personaFor } from "../../amplify/shared/seats";
+import { inLane, laneScores, personaFor } from "../../amplify/shared/seats";
 import { seatsForCategory } from "../../lib/board/seating";
 import { boardScores, clampScore, findDisagreements, overallScore, seatAverage, type Scores } from "../../lib/scoring";
 import { golden } from "./golden.mts";
@@ -43,8 +46,19 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
     `Context form: ${g.context} (the budget is the founder's own funding, not revenue)`,
   ].join("\n");
   const seatIds = seatsForCategory(g.category) as string[];
+  // Idea brief shared by every seat, as in production
+  let idea = "";
+  try {
+    const { data: b } = await structured("brief", briefZ, {
+      modelId: CHAIR_MODEL, system: briefSystem, name: "idea_brief", schema: briefJsonSchema,
+      maxTokens: 2500, temperature: 0.2, user: briefUser(brief, lined),
+    });
+    idea = formatBrief(b, b.numbers.filter((n) => verifyEvidence(lines, n.evidence, n.quote)?.verified).map((n) => n.fact));
+  } catch {
+    /* brief failed */
+  }
   const system = (seatId: string) =>
-    seatSystem({ seatId, strictness: strict, profile: PROFILE, brief, injection, learnedRules: [], memories: [], commitments: [] });
+    seatSystem({ seatId, strictness: strict, profile: PROFILE, brief, injection, learnedRules: [], memories: [], commitments: [], idea });
 
   const transcript: string[] = [];
   const seats: Record<string, { review: ReturnType<typeof reviewZ.parse>; scores: Scores; initial: Scores; cites: { ok: number; total: number }; retried: boolean }> = {};
@@ -52,10 +66,30 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
   // Reviews in parallel
   await Promise.all(
     seatIds.map(async (seat) => {
-      const { data: r, retried } = await structured("review", reviewZ, {
+      const args = {
         modelId: SEAT_MODEL, system: system(seat), name: "seat_review", schema: reviewJsonSchema,
-        maxTokens: 2600, temperature: 0.4, user: reviewUser(lined),
-      });
+        maxTokens: 4000, temperature: 0.4, user: reviewUser(lined),
+      };
+      const first = await structured("review", reviewZ, args);
+      let r = first.data;
+      const retried = first.retried;
+      // Code checks plus critic, then one revision, as in production
+      const check = (x: typeof r) => reviewProblems(x, { lines, proposalText: lined, answered: [] });
+      let problems = check(r);
+      try {
+        const { data: c } = await structured("critic", criticZ, {
+          modelId: CHAIR_MODEL, system: criticSystem, name: "review_check", schema: criticJsonSchema,
+          maxTokens: 1500, temperature: 0.1,
+          user: criticUser({ seat: `${personaFor(seat).name} (${personaFor(seat).role})`, idea: idea || "not available", proposal: lined, review: r }),
+        });
+        problems = [...problems, ...c.problems.map((p) => (p.item ? `${p.item}: ${p.problem}` : p.problem))].slice(0, 8);
+      } catch {
+        /* critic failed */
+      }
+      if (problems.length) {
+        const fixed = await structured("revise", reviewZ, { ...args, user: args.user + reviseNote(problems, r) }).catch(() => null);
+        if (fixed && check(fixed.data).length <= check(r).length) r = fixed.data;
+      }
       const items = [...r.strengths, ...r.weaknesses, ...r.opportunities, ...r.threats, ...r.risks, ...r.issues];
       let ok = 0, total = 0;
       for (const it of items) {
@@ -79,13 +113,23 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
     for (const step of debateSteps(topic, others, turnNo)) {
       const s = seats[step.seat];
       try {
-        const { data: t, retried } = await structured("turn", turnZ, {
+        let { data: t } = await structured("turn", turnZ, {
           modelId: SEAT_MODEL, system: system(step.seat), name: "chat_turn", schema: turnJsonSchema,
-          maxTokens: 600, temperature: 0.5,
-          user: turnUser({ transcript, summary: s.review.summary, scores: s.scores, task: step.task }),
+          maxTokens: 1200, temperature: 0.5,
+          user: turnUser({ transcript, summary: s.review.summary, notes: reviewNotes(s.review), scores: s.scores, task: step.task }),
         });
+        const repeat = repeatedLine(t.message, transcript);
+        if (repeat) {
+          const again = await structured("turn", turnZ, {
+            modelId: SEAT_MODEL, system: system(step.seat), name: "chat_turn", schema: turnJsonSchema,
+            maxTokens: 1200, temperature: 0.5,
+            user: turnUser({ transcript, summary: s.review.summary, notes: reviewNotes(s.review), scores: s.scores, task: `${step.task}\nYour draft repeated this earlier line: "${repeat.slice(0, 200)}". Make a different point, bring a new fact, or concede.` }),
+          }).catch(() => null);
+          if (again) t = again.data;
+        }
         const changes = [];
         for (const c of t.scoreChanges) {
+          if (!inLane(step.seat, c.dimension)) continue;
           const from = s.scores[c.dimension];
           const to = clampScore(Math.max(from - 25, Math.min(from + 25, c.to)));
           if (to === from) continue;
@@ -93,7 +137,7 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
           changes.push({ dimension: c.dimension, from, to, reason: c.reason });
         }
         transcript.push(`${personaFor(step.seat).name}: ${t.message}`);
-        debate.push({ seat: step.seat, topic: topic.dimension, text: t.message, changes, retried });
+        debate.push({ seat: step.seat, topic: topic.dimension, text: t.message, changes, retried: false });
       } catch {
         debate.push({ seat: step.seat, topic: topic.dimension, text: "", changes: [], retried: true });
       }
@@ -109,10 +153,10 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
         try {
           const { data: v, retried } = await structured("vote", voteZ, {
             modelId: SEAT_MODEL, system: system(seat), name: "vote", schema: voteJsonSchema,
-            maxTokens: 500, temperature: 0.2,
+            maxTokens: 900, temperature: 0.2,
             user: voteUser({ transcript, summary: seats[seat].review.summary, scores: seats[seat].scores }),
           });
-          seats[seat].scores = v.scores as Scores;
+          seats[seat].scores = laneScores(seat, seats[seat].scores, v.scores as Scores);
           return { seat, decision: v.decision, reason: v.reason, retried };
         } catch {
           return null;
@@ -131,13 +175,19 @@ export async function meeting(g: (typeof golden)[number], rep: number, strict = 
   let chair: ReturnType<typeof chairZ.parse> | null = null;
   let chairRetried = false;
   try {
-    const out = await structured("chair", chairZ, {
+    const args = {
       modelId: CHAIR_MODEL, system: chairSystem, name: "chair_verdict", schema: chairJsonSchema,
       maxTokens: 3000, temperature: 0.3,
-      user: chairUser({ title: clean(g.title), category: g.category, dims, overall, seatLines, founderCount: 0, agenda, transcript }),
-    });
+      user: chairUser({ title: clean(g.title), category: g.category, dims, overall, seatLines, founderCount: 0, agenda, transcript, idea }),
+    };
+    const out = await structured("chair", chairZ, args);
     chair = out.data;
     chairRetried = out.retried;
+    const problems = chairProblems(chair);
+    if (problems.length) {
+      const fixed = await structured("chair", chairZ, { ...args, user: args.user + chairFixNote(problems) }).catch(() => null);
+      if (fixed && chairProblems(fixed.data).length < problems.length) chair = fixed.data;
+    }
   } catch {
     /* chair failed */
   }

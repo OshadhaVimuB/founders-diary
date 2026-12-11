@@ -21,6 +21,7 @@ import { BoardScores, DissentMap, SeatRail, seatScoresOf } from "./board-side";
 const stageLabel: Record<string, string> = {
   queued: "Getting the board together",
   reviewing: "Seats are reading",
+  questioning: "Questions for you",
   debating: "Debate",
   voting: "Voting",
   chairing: "The chair is summing up",
