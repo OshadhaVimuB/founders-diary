@@ -21,6 +21,7 @@ import { BoardScores, DissentMap, SeatRail, seatScoresOf } from "./board-side";
 const stageLabel: Record<string, string> = {
   queued: "Getting the board together",
   reviewing: "Seats are reading",
+  questioning: "Questions for you",
   debating: "Debate",
   voting: "Voting",
   chairing: "The chair is summing up",
@@ -41,7 +42,7 @@ export function MeetingRoom({
   params,
 }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = use(params);
-  const { data, error, setData } = useMeeting(id);
+  const { data, error, setData, poke } = useMeeting(id);
   const [busy, setBusy] = useState(false);
 
   if (data === undefined)
@@ -84,6 +85,7 @@ export function MeetingRoom({
     try {
       const m = await updateMeeting(meeting.id, patch);
       if (m) setData((d) => (d ? { ...d, meeting: m } : d));
+      poke();
     } finally {
       setBusy(false);
     }
@@ -91,6 +93,7 @@ export function MeetingRoom({
 
   const send = async (text: string) => {
     const msg = await sendFounderMessage(meeting, text, seats);
+    poke();
     if (msg)
       setData((d) =>
         d && !d.messages.some((x) => x.id === msg.id)

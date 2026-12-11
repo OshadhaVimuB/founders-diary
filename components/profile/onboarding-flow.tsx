@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "aws-amplify/auth";
+import { backend } from "@/lib/backend/client";
 import { Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn } from "@/components/landing/ui";
@@ -113,7 +113,7 @@ export function OnboardingFlow() {
         <button
           type="button"
           onClick={async () => {
-            await signOut();
+            await backend().auth.signOut();
             resetAccount();
             router.replace("/");
           }}

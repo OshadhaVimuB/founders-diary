@@ -1,9 +1,5 @@
-import {
-  client,
-  type FounderCard,
-  type FounderCardDraft,
-  type FounderProfile,
-} from "@/lib/amplify/data";
+import { api, backend, check } from "@/lib/backend/client";
+import { fromRows, toRow, type FounderCard, type FounderProfile } from "@/lib/db/models";
 import { recommendSeats } from "@/lib/board/seating";
 import { emptyProfile, type ProfileInput } from "@/lib/onboarding/schema";
 import { buildProfileContext } from "@/lib/prompts/profile-context";
@@ -23,10 +19,26 @@ export type Reveal = {
   stats: Record<string, number>;
 };
 
-function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
-  if (res.errors?.length) throw new Error(res.errors[0].message);
-  return res.data;
-}
+export type { FounderCard, FounderProfile };
+
+// What the Founder Card model drafts from a profile
+export type FounderCardDraft = {
+  archetype?: string | null;
+  archetypeTitle?: string | null;
+  strengths?: (string | null)[] | null;
+  blindSpots?: (string | null)[] | null;
+  recommendedSeats?: (string | null)[] | null;
+  strictness?: string | null;
+  vision?: number | null;
+  build?: number | null;
+  money?: number | null;
+  market?: number | null;
+  hustle?: number | null;
+  resilience?: number | null;
+  signatureMove?: string | null;
+  kryptonite?: string | null;
+  summary?: string | null;
+};
 
 type Loaded = { profile: FounderProfile | null; card: FounderCard | null };
 let pending: Promise<Loaded> | null = null;
@@ -34,12 +46,12 @@ let pending: Promise<Loaded> | null = null;
 // Callers that ask while a load is in flight share it (sidebar and page)
 export function loadProfile(): Promise<Loaded> {
   pending ??= Promise.all([
-    client.models.FounderProfile.list(),
-    client.models.FounderCard.list(),
+    backend().from("founder_profiles").select("*").limit(1),
+    backend().from("founder_cards").select("*").limit(1),
   ])
     .then(([p, c]) => ({
-      profile: check(p)[0] ?? null,
-      card: check(c)[0] ?? null,
+      profile: fromRows<FounderProfile>(check(p))[0] ?? null,
+      card: fromRows<FounderCard>(check(c))[0] ?? null,
     }))
     .finally(() => {
       pending = null;
@@ -54,10 +66,9 @@ const clamp = (n: number | null | undefined) =>
   Math.max(0, Math.min(99, Math.round(n ?? 50)));
 
 export async function generateReveal(values: ProfileInput): Promise<Reveal> {
-  const res = await client.mutations.generateFounderCard({
+  const d = await api<FounderCardDraft>("/api/founder-card", {
     profile: buildProfileContext(values),
   });
-  const d: FounderCardDraft = check(res) ?? ({} as FounderCardDraft);
   const clean = (a?: (string | null)[] | null) =>
     (a ?? []).filter((x): x is string => !!x?.trim()).slice(0, 4);
   return {
@@ -105,22 +116,18 @@ export async function saveOnboarding(
     ...profileFields(values),
     archetype: reveal?.archetype ?? null,
     strengths: nonEmpty(reveal?.strengths),
-    blindSpots: JSON.stringify(
-      nonEmpty(reveal?.blindSpots).map<BlindSpot>((text) => ({
-        text,
-        status: "hypothesis",
-      })),
-    ),
+    blindSpots: nonEmpty(reveal?.blindSpots).map<BlindSpot>((text) => ({
+      text,
+      status: "hypothesis",
+    })),
     recommendedSeats:
       reveal?.recommendedSeats ?? recommendSeats([], values.teamRolesCovered),
     summary: reveal?.summary ?? null,
     onboardingCompleted: true,
   };
-  if (profile)
-    check(
-      await client.models.FounderProfile.update({ id: profile.id, ...record }),
-    );
-  else check(await client.models.FounderProfile.create(record));
+  const db = backend().from("founder_profiles");
+  if (profile) check(await db.update(toRow(record)).eq("id", profile.id));
+  else check(await db.insert(toRow(record)));
 
   if (reveal) await saveCard(reveal, card?.id);
 }
@@ -128,7 +135,7 @@ export async function saveOnboarding(
 async function saveCard(reveal: Reveal, existingId?: string) {
   const cardRecord = {
     archetype: reveal.archetypeTitle,
-    stats: JSON.stringify(reveal.stats),
+    stats: reveal.stats,
     signatureMove: reveal.signatureMove,
     kryptonite: reveal.kryptonite,
     rarity: "common" as const,
@@ -136,9 +143,9 @@ async function saveCard(reveal: Reveal, existingId?: string) {
     badges: [],
     isPublic: false,
   };
-  if (existingId)
-    check(await client.models.FounderCard.update({ id: existingId, ...cardRecord }));
-  else check(await client.models.FounderCard.create(cardRecord));
+  const db = backend().from("founder_cards");
+  if (existingId) check(await db.update(toRow(cardRecord)).eq("id", existingId));
+  else check(await db.insert(toRow(cardRecord)));
 }
 
 // Drafts a card for an existing profile; fills only empty profile fields
@@ -147,20 +154,22 @@ export async function createCard(profile: FounderProfile) {
   await saveCard(reveal);
   const empty = (a?: (string | null)[] | null) => !a?.filter(Boolean).length;
   check(
-    await client.models.FounderProfile.update({
-      id: profile.id,
+    await backend()
+      .from("founder_profiles")
+      .update(
+        toRow({
       ...(!profile.archetype && { archetype: reveal.archetype }),
       ...(!profile.summary && { summary: reveal.summary }),
       ...(empty(profile.strengths) && { strengths: nonEmpty(reveal.strengths) }),
       ...(!parseBlindSpots(profile.blindSpots).length && {
-        blindSpots: JSON.stringify(
-          nonEmpty(reveal.blindSpots).map<BlindSpot>((text) => ({
-            text,
-            status: "hypothesis",
-          })),
-        ),
+        blindSpots: nonEmpty(reveal.blindSpots).map<BlindSpot>((text) => ({
+          text,
+          status: "hypothesis",
+        })),
       }),
-    }),
+        }),
+      )
+      .eq("id", profile.id),
   );
 }
 
@@ -174,27 +183,29 @@ export async function updateProfile(
   },
 ) {
   check(
-    await client.models.FounderProfile.update({
-      id,
-      ...profileFields(values),
-      ...(extra.strengths && { strengths: extra.strengths }),
-      ...(extra.blindSpots && { blindSpots: JSON.stringify(extra.blindSpots) }),
-      ...(extra.recommendedSeats && {
-        recommendedSeats: extra.recommendedSeats,
-      }),
-    }),
+    await backend()
+      .from("founder_profiles")
+      .update(
+        toRow({
+          ...profileFields(values),
+          ...(extra.strengths && { strengths: extra.strengths }),
+          ...(extra.blindSpots && { blindSpots: extra.blindSpots }),
+          ...(extra.recommendedSeats && {
+            recommendedSeats: extra.recommendedSeats,
+          }),
+        }),
+      )
+      .eq("id", id),
   );
 }
 
 // Deletes every profile and card record the user owns
 export async function deleteProfile() {
-  const [p, c] = await Promise.all([
-    client.models.FounderProfile.list(),
-    client.models.FounderCard.list(),
-  ]);
+  const me = (await backend().auth.getSession()).data.session?.user.id;
+  if (!me) return;
   await Promise.all([
-    ...check(p).map((x) => client.models.FounderProfile.delete({ id: x.id })),
-    ...check(c).map((x) => client.models.FounderCard.delete({ id: x.id })),
+    backend().from("founder_profiles").delete().eq("owner_id", me).then(check),
+    backend().from("founder_cards").delete().eq("owner_id", me).then(check),
   ]);
 }
 

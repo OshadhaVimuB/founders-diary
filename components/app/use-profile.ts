@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { FounderCard, FounderProfile } from "@/lib/amplify/data";
+import type { FounderCard, FounderProfile } from "@/lib/db/models";
 import { loadProfile } from "@/lib/profile/api";
 
 export type ProfileData = { profile: FounderProfile; card: FounderCard | null };

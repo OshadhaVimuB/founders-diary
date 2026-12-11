@@ -1,23 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { fetchAuthSession } from "aws-amplify/auth/server";
-import { runWithAmplifyServerContext } from "@/lib/amplify/server";
-import { safeNext } from "@/lib/amplify/redirect";
+import { getSessionCookie } from "@aws-amplifygen3/auth-js/server";
+import { safeNext } from "@/lib/auth/redirect";
 
 const authPages = new Set(["/login", "/signup"]);
+const backendUrl = process.env.AMPLIFY_BACKEND_URL ?? "";
 
-// Gates app routes, and sends signed-in visitors past the auth pages
+// Gates app routes, and sends signed-in visitors past the auth pages.
+// A cheap cookie check only: pages and routes verify the session themselves
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next();
-  const signedIn = await runWithAmplifyServerContext({
-    nextServerContext: { request, response },
-    operation: async (ctx) => {
-      try {
-        const session = await fetchAuthSession(ctx);
-        return session.tokens !== undefined;
-      } catch {
-        return false;
-      }
-    },
+  const signedIn = !!getSessionCookie(request, {
+    baseUrl: `${backendUrl}/auth`,
+    secureCookies: !backendUrl.startsWith("http://"),
   });
   const { pathname, searchParams } = request.nextUrl;
 

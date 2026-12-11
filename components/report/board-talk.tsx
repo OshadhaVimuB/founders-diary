@@ -230,8 +230,19 @@ export function SeatChat({ data }: Readonly<{ data: ReportData }>) {
     setBusy(true);
     setFailed(false);
     try {
-      const r = await askBoard(data, { mode: "chat", seatId: seat, message: t, history: thread });
-      setThreads((x) => ({ ...x, [seat]: [...next, { role: "seat", text: r.reply }] }));
+      const show = (reply: string) =>
+        setThreads((x) => ({ ...x, [seat]: [...next, { role: "seat", text: reply }] }));
+      const r = await askBoard(data, {
+        mode: "chat",
+        seatId: seat,
+        message: t,
+        history: thread,
+        onText: (soFar) => {
+          setBusy(false);
+          show(soFar);
+        },
+      });
+      show(r.reply);
       requestAnimationFrame(() => end.current?.scrollIntoView({ block: "nearest" }));
     } catch {
       setFailed(true);

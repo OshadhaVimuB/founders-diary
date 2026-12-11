@@ -1,26 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { client } from "@/lib/amplify/data";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  byTime,
   loadLive,
   loadMeeting,
+  stepMeeting,
   type MeetingData,
 } from "@/lib/meetings/api";
 
-const upsert = <T extends { id: string }>(list: T[], item: T) => {
-  const i = list.findIndex((x) => x.id === item.id);
-  if (i < 0) return [...list, item];
-  const next = [...list];
-  next[i] = item;
-  return next;
-};
+// Ask the server again at least this often, so the scheduler leaves an open tab alone
+const MAX_GAP_MS = 20_000;
 
-// Meeting data kept live with subscriptions, plus polling as a fallback
+// Meeting data kept fresh by polling, with the page driving the meeting step by step
 export function useMeeting(id: string) {
   const [data, setData] = useState<MeetingData | null | undefined>(undefined);
   const [error, setError] = useState(false);
+  const nudge = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     let live = true;
@@ -32,53 +27,6 @@ export function useMeeting(id: string) {
     };
   }, [id]);
 
-  useEffect(() => {
-    const ignore = { error: () => undefined };
-    const subs = [
-      client.models.DebateMessage.onCreate({
-        filter: { meetingId: { eq: id } },
-      }).subscribe({
-        ...ignore,
-        next: (m) =>
-          setData((d) =>
-            d ? { ...d, messages: upsert(d.messages, m).sort(byTime) } : d,
-          ),
-      }),
-      client.models.Meeting.onUpdate({ filter: { id: { eq: id } } }).subscribe({
-        ...ignore,
-        next: (m) => setData((d) => (d ? { ...d, meeting: m } : d)),
-      }),
-      client.models.SeatReview.onCreate({
-        filter: { meetingId: { eq: id } },
-      }).subscribe({
-        ...ignore,
-        next: (r) =>
-          setData((d) => (d ? { ...d, reviews: upsert(d.reviews, r) } : d)),
-      }),
-      client.models.SeatReview.onUpdate({
-        filter: { meetingId: { eq: id } },
-      }).subscribe({
-        ...ignore,
-        next: (r) =>
-          setData((d) => (d ? { ...d, reviews: upsert(d.reviews, r) } : d)),
-      }),
-      client.models.Vote.onCreate({
-        filter: { meetingId: { eq: id } },
-      }).subscribe({
-        ...ignore,
-        next: (v) =>
-          setData((d) => (d ? { ...d, votes: upsert(d.votes, v) } : d)),
-      }),
-      client.models.BoardReport.onCreate({
-        filter: { meetingId: { eq: id } },
-      }).subscribe({
-        ...ignore,
-        next: (r) => setData((d) => (d ? { ...d, report: r } : d)),
-      }),
-    ];
-    return () => subs.forEach((s) => s.unsubscribe());
-  }, [id]);
-
   const refresh = useCallback(async () => {
     const live = await loadLive(id);
     const meeting = live.meeting;
@@ -87,11 +35,47 @@ export function useMeeting(id: string) {
 
   const stage = data?.meeting.stage;
   const active = !!data && stage !== "done" && stage !== "failed";
+
+  // Polls the rows the board writes
   useEffect(() => {
     if (!active) return;
-    const t = setInterval(() => refresh().catch(() => undefined), 4000);
+    const t = setInterval(() => refresh().catch(() => undefined), 3000);
     return () => clearInterval(t);
   }, [active, refresh]);
 
-  return { data, error, setData, refresh };
+  // Drives the meeting: one server step, then wait as long as the server says
+  useEffect(() => {
+    if (!active) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let running = false;
+    const tick = async () => {
+      if (stopped || running) return;
+      running = true;
+      clearTimeout(timer);
+      let wait = 3000;
+      try {
+        const r = await stepMeeting(id);
+        wait = r.status === "done" || r.status === "failed" ? -1 : r.nextInMs;
+        await refresh().catch(() => undefined);
+      } catch {
+        wait = 4000;
+      }
+      running = false;
+      if (!stopped && wait >= 0)
+        timer = setTimeout(tick, Math.min(Math.max(wait, 250), MAX_GAP_MS));
+    };
+    nudge.current = () => void tick();
+    tick();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      nudge.current = () => undefined;
+    };
+  }, [active, id, refresh]);
+
+  // A founder message or control change should reach the board at once
+  const poke = useCallback(() => nudge.current(), []);
+
+  return { data, error, setData, refresh, poke };
 }

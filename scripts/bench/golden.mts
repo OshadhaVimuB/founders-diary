@@ -1,4 +1,4 @@
-import type { Section } from "../../amplify/functions/orchestrator/evidence";
+import type { Section } from "../../lib/server/ai/evidence";
 
 export type Flag = { seat: string; name: string; re: string };
 export type Golden = {

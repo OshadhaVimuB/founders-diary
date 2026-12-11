@@ -1,15 +1,21 @@
-import { client } from "@/lib/amplify/data";
-import type { Schema } from "@/amplify/data/resource";
+import { api, backend, check } from "@/lib/backend/client";
+import { fromRow, fromRows } from "@/lib/db/models";
+import type {
+  BoardConfig,
+  Meeting,
+  MeetingMode,
+  Message,
+  Report,
+  SeatReview,
+  Vote,
+} from "@/lib/db/models";
 import { parseJson, type Entry, type Version } from "@/lib/entries/api";
 import { seatName } from "@/lib/entries/categories";
 import type { Dimension } from "@/lib/scoring";
 
-export type Meeting = Schema["Meeting"]["type"];
-export type Message = Schema["DebateMessage"]["type"];
-export type SeatReview = Schema["SeatReview"]["type"];
-export type Vote = Schema["Vote"]["type"];
-export type Report = Schema["BoardReport"]["type"];
-export type Mode = NonNullable<Meeting["mode"]>;
+export type { Meeting, Message, Report, SeatReview, Vote };
+export type Mode = MeetingMode;
+export { check };
 
 export type ScoreChange = {
   dimension: Dimension;
@@ -36,29 +42,7 @@ export type Recommendation = {
   effort: string;
 };
 
-export const MAX_FOUNDER_MESSAGES = 8;
-
-export function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
-  if (res.errors?.length) throw new Error(res.errors[0].message);
-  return res.data;
-}
-
-export async function listAll<T>(
-  fetch: (nextToken?: string | null) => Promise<{
-    data: T[];
-    nextToken?: string | null;
-    errors?: readonly { message: string }[];
-  }>,
-) {
-  const out: T[] = [];
-  let token: string | null | undefined;
-  do {
-    const res = await fetch(token);
-    out.push(...check(res));
-    token = res.nextToken;
-  } while (token);
-  return out;
-}
+export const MAX_FOUNDER_MESSAGES = 20;
 
 export const byTime = <T extends { createdAt?: string | null }>(a: T, b: T) =>
   (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
@@ -72,35 +56,29 @@ export const parseAgenda = (v: unknown) => {
   return Array.isArray(out) ? (out as AgendaItem[]) : [];
 };
 
-// Creates the meeting record, then starts the orchestrator in the background
+// Creates the meeting on the server; the meeting page then drives it step by step
 export async function startMeeting(
   entry: Entry,
   version: Version,
   mode: Mode,
 ): Promise<string> {
-  const meeting = check(
-    await client.models.Meeting.create({
-      versionId: version.id,
-      entryId: entry.id,
-      mode,
-      state: "running",
-      stage: "queued",
-      founderInterjections: 0,
-    }),
-  );
-  if (!meeting) throw new Error("Could not create the meeting");
-  check(await client.mutations.runBoardMeeting({ meetingId: meeting.id }));
-  return meeting.id;
+  const { id } = await api<{ id: string }>("/api/meetings", {
+    entryId: entry.id,
+    versionId: version.id,
+    mode,
+  });
+  return id;
 }
 
 export async function listMeetings(entryId: string) {
-  const items = await listAll((nextToken) =>
-    client.models.Meeting.list({
-      filter: { entryId: { eq: entryId } },
-      nextToken,
-    }),
+  const rows = check(
+    await backend()
+      .from("meetings")
+      .select("*")
+      .eq("entry_id", entryId)
+      .order("created_at", { ascending: false }),
   );
-  return items.sort(byTime).reverse();
+  return fromRows<Meeting>(rows);
 }
 
 export type MeetingData = {
@@ -114,60 +92,59 @@ export type MeetingData = {
   report: Report | null;
 };
 
-// Live parts of a meeting, reloaded by polling and subscriptions
+// Live parts of a meeting, reloaded while the meeting runs
 export async function loadLive(id: string) {
+  const db = backend();
   const [meeting, messages, reviews, votes, reports] = await Promise.all([
-    client.models.Meeting.get({ id }).then(check),
-    listAll((nextToken) =>
-      client.models.DebateMessage.list({
-        filter: { meetingId: { eq: id } },
-        limit: 500,
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.SeatReview.list({
-        filter: { meetingId: { eq: id } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.Vote.list({ filter: { meetingId: { eq: id } }, nextToken }),
-    ),
-    listAll((nextToken) =>
-      client.models.BoardReport.list({
-        filter: { meetingId: { eq: id } },
-        nextToken,
-      }),
-    ),
+    db.from("meetings").select("*").eq("id", id).maybeSingle(),
+    db.from("debate_messages").select("*").eq("meeting_id", id).order("seq"),
+    db.from("seat_reviews").select("*").eq("meeting_id", id),
+    db.from("votes").select("*").eq("meeting_id", id),
+    db.from("board_reports").select("*").eq("meeting_id", id).limit(1),
   ]);
+  const row = check(meeting);
   return {
-    meeting,
-    messages: messages.sort(byTime),
-    reviews,
-    votes,
-    report: reports[0] ?? null,
+    meeting: row ? fromRow<Meeting>(row) : null,
+    messages: fromRows<Message>(check(messages)),
+    reviews: fromRows<SeatReview>(check(reviews)),
+    votes: fromRows<Vote>(check(votes)),
+    report: fromRows<Report>(check(reports))[0] ?? null,
   };
 }
 
 export async function loadMeeting(id: string): Promise<MeetingData | null> {
   const live = await loadLive(id);
   if (!live.meeting) return null;
-  const version = check(
-    await client.models.ProposalVersion.get({ id: live.meeting.versionId }),
+  const db = backend();
+  const v = check(
+    await db
+      .from("proposal_versions")
+      .select("*")
+      .eq("id", live.meeting.versionId)
+      .maybeSingle(),
   );
-  const [entry, configs] = version
+  const version = v ? fromRow<Version>(v) : null;
+  const [e, configs] = version
     ? await Promise.all([
-        client.models.Entry.get({ id: version.entryId }).then(check),
-        client.models.BoardConfig.list({
-          filter: { entryId: { eq: version.entryId } },
-        }),
+        db.from("entries").select("*").eq("id", version.entryId).maybeSingle(),
+        db.from("board_configs").select("*").eq("entry_id", version.entryId),
       ])
     : [null, null];
-  const seats = (configs ? (check(configs)[0]?.seats ?? []) : []).filter(
-    (s): s is string => !!s,
-  );
-  return { ...live, meeting: live.meeting, entry, version, seats };
+  const entryRow = e ? check(e) : null;
+  const config = configs ? fromRows<BoardConfig>(check(configs))[0] : undefined;
+  const seats = (config?.seats ?? []).filter((s): s is string => !!s);
+  return {
+    ...live,
+    meeting: live.meeting,
+    entry: entryRow ? fromRow<Entry>(entryRow) : null,
+    version,
+    seats,
+  };
+}
+
+// Runs the meeting's next step on the server; tells the page when to ask again
+export async function stepMeeting(id: string) {
+  return api<{ status: string; nextInMs: number }>(`/api/meetings/${id}/step`, {});
 }
 
 // "@CFO" or "@SupplyChain" style handle for a seat
@@ -185,89 +162,43 @@ export async function sendFounderMessage(
   seats: string[],
   replyToId?: string,
 ) {
+  const db = backend();
   const msg = check(
-    await client.models.DebateMessage.create({
-      meetingId: meeting.id,
-      versionId: meeting.versionId,
-      authorType: "founder",
-      kind: "founder",
-      content: content.trim().slice(0, 1200),
-      mentions: mentionsIn(content, seats),
-      replyToId,
-    }),
+    await db
+      .from("debate_messages")
+      .insert({
+        meeting_id: meeting.id,
+        version_id: meeting.versionId,
+        author_type: "founder",
+        kind: "founder",
+        content: content.trim().slice(0, 1200),
+        mentions: mentionsIn(content, seats),
+        reply_to_id: replyToId ?? null,
+      })
+      .select()
+      .single(),
   );
   check(
-    await client.models.Meeting.update({
-      id: meeting.id,
-      founderInterjections: (meeting.founderInterjections ?? 0) + 1,
-    }),
+    await db
+      .from("meetings")
+      .update({ founder_interjections: (meeting.founderInterjections ?? 0) + 1 })
+      .eq("id", meeting.id),
   );
-  return msg;
+  return fromRow<Message>(msg);
 }
 
 export async function updateMeeting(
   id: string,
   patch: Partial<Pick<Meeting, "state" | "mode" | "nextTopic">>,
 ) {
-  return check(await client.models.Meeting.update({ id, ...patch }));
-}
-
-// Removes meetings and everything the board derived from a version
-export async function deleteMeetingData(versionId: string) {
-  const [meetings, reviews, votes, reports] = await Promise.all([
-    listAll((nextToken) =>
-      client.models.Meeting.list({
-        filter: { versionId: { eq: versionId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.SeatReview.list({
-        filter: { versionId: { eq: versionId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.Vote.list({
-        filter: { versionId: { eq: versionId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.BoardReport.list({
-        filter: { versionId: { eq: versionId } },
-        nextToken,
-      }),
-    ),
-  ]);
-  const messages = await listAll((nextToken) =>
-    client.models.DebateMessage.list({
-      filter: { versionId: { eq: versionId } },
-      nextToken,
-    }),
+  const row: Record<string, unknown> = {};
+  if (patch.state !== undefined) row.state = patch.state;
+  if (patch.mode !== undefined) row.mode = patch.mode;
+  if (patch.nextTopic !== undefined) row.next_topic = patch.nextTopic;
+  const out = check(
+    await backend().from("meetings").update(row as never).eq("id", id).select().single(),
   );
-  const findings = (
-    await Promise.all(
-      reports.map((r) =>
-        listAll((nextToken) =>
-          client.models.Finding.list({
-            filter: { reportId: { eq: r.id } },
-            nextToken,
-          }),
-        ),
-      ),
-    )
-  ).flat();
-  await Promise.all([
-    ...messages.map((m) => client.models.DebateMessage.delete({ id: m.id })),
-    ...findings.map((f) => client.models.Finding.delete({ id: f.id })),
-    ...reviews.map((r) => client.models.SeatReview.delete({ id: r.id })),
-    ...votes.map((v) => client.models.Vote.delete({ id: v.id })),
-  ]);
-  await Promise.all([
-    ...reports.map((r) => client.models.BoardReport.delete({ id: r.id })),
-    ...meetings.map((m) => client.models.Meeting.delete({ id: m.id })),
-  ]);
+  return fromRow<Meeting>(out);
 }
 
 export const parseRecommendations = (v: unknown) => {

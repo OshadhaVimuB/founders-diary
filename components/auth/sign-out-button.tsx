@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { signOut } from "aws-amplify/auth";
+import { backend } from "@/lib/backend/client";
 import { btn } from "@/components/landing/ui";
 
 export function SignOutButton() {
@@ -11,7 +11,7 @@ export function SignOutButton() {
       type="button"
       className={btn.soft}
       onClick={async () => {
-        await signOut();
+        await backend().auth.signOut();
         router.replace("/");
       }}
     >

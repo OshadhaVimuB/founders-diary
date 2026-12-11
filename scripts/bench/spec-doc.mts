@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { SPEC } from "./spec.mts";
-import { PERSONAS } from "../../amplify/shared/seats";
+import { PERSONAS } from "../../lib/server/ai/personas";
 let md = "# How each seat should work\n\nBenchmark rubric (scripts/bench/spec.mts). The judge scores real output against these cards.\n\n";
 for (const [id, s] of Object.entries(SPEC)) {
   md += `## ${PERSONAS[id].name} (${PERSONAS[id].role})\n- **Always asks:** ${s.lens.join(" / ")}\n- **Must catch:** ${s.redFlags.join("; ")}\n- **Specialist on:** ${s.owns.join(", ")}\n- **Voice:** ${s.voice}\n- **Stays out of:** ${s.never}\n\n`;

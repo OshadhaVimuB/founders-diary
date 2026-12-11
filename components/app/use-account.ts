@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchUserAttributes } from "aws-amplify/auth";
+import { backend } from "@/lib/backend/client";
 import { loadProfile } from "@/lib/profile/api";
 
 export type Account = { name: string; email: string };
@@ -11,7 +11,10 @@ let pending: Promise<Account> | null = null;
 
 function fetchAccount(): Promise<Account> {
   pending ??= Promise.all([
-    fetchUserAttributes().catch(() => ({ email: undefined })),
+    backend()
+      .auth.getSession()
+      .then(({ data }) => ({ email: data.session?.user.email ?? undefined }))
+      .catch(() => ({ email: undefined })),
     loadProfile().catch(() => ({ profile: null })),
   ]).then(([attrs, { profile }]) => {
     const email = attrs.email ?? "";

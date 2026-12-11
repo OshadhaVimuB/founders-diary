@@ -36,6 +36,7 @@ const modes: { id: Mode; label: string; text: string }[] = [
 const stageText: Record<string, string> = {
   queued: "Starting",
   reviewing: "In progress",
+  questioning: "In progress",
   debating: "In progress",
   voting: "Voting",
   chairing: "Summing up",

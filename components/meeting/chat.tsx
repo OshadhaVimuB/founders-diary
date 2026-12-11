@@ -137,13 +137,57 @@ function Verdict({ report }: Readonly<{ report: Report }>) {
   );
 }
 
-function Bubble({ m }: Readonly<{ m: Message }>) {
+// The first n words of a text, keeping its spacing and line breaks
+function cutWords(text: string, n: number) {
+  let seen = 0;
+  let out = "";
+  for (const part of text.split(/(\s+)/)) {
+    if (part.trim()) {
+      if (seen === n) break;
+      seen += 1;
+    }
+    out += part;
+  }
+  return out.trimEnd();
+}
+
+function Caret() {
+  return (
+    <span
+      aria-hidden
+      style={{ animation: "blink 1s steps(1) infinite" }}
+      className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-ink-soft"
+    />
+  );
+}
+
+const kindLabel: Record<string, string> = {
+  opening: "Opening view",
+  followup: "Follow-up",
+};
+
+function Bubble({
+  m,
+  words,
+  onSkip,
+}: Readonly<{ m: Message; words?: number; onSkip?: () => void }>) {
   if (m.authorType === "founder")
     return (
       <li className="flex justify-end">
         <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-founder px-4 py-2.5 text-[15px] leading-snug whitespace-pre-line text-paper">
           {m.content}
         </div>
+      </li>
+    );
+  if (m.kind === "brief")
+    return (
+      <li className="rounded-[14px] border border-border bg-paper px-4 py-3.5">
+        <p className="text-[13px] font-medium text-ink">
+          How the board understood your idea
+        </p>
+        <p className="mt-1.5 text-[14px] leading-snug whitespace-pre-line text-ink-soft">
+          {m.content}
+        </p>
       </li>
     );
   if (m.kind === "memory")
@@ -160,26 +204,42 @@ function Bubble({ m }: Readonly<{ m: Message }>) {
     );
   if (m.kind === "chair") return null;
   const id = m.seatId ?? "";
+  const typing = words !== undefined;
+  const asks = m.kind === "question" || m.kind === "followup";
   return (
-    <li className="flex gap-3">
+    <li
+      className={cn("flex gap-3", typing && "cursor-pointer")}
+      onClick={typing ? onSkip : undefined}
+      title={typing ? "Click to show the whole message" : undefined}
+    >
       <SeatAvatar id={id} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-medium text-ink">{speakerName(id)}</span>
-          {m.kind === "opening" && (
-            <span className="text-ink-faint">Opening view</span>
+          {kindLabel[m.kind ?? ""] && (
+            <span className="text-ink-faint">{kindLabel[m.kind ?? ""]}</span>
           )}
-          {m.kind === "question" && (
+          {asks && (
             <span className="rounded-md bg-founder-tint px-1.5 py-0.5 text-[12px] text-founder">
               Question for you
             </span>
           )}
           {m.kind === "vote" && <VoteChip decision={m.reaction} />}
         </p>
-        <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-line text-ink">
-          <WithCitations text={m.content} />
-        </p>
-        <Changes value={m.scoreChanges} />
+        {typing ? (
+          <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-line text-ink">
+            <span className="sr-only">{m.content}</span>
+            <span aria-hidden>{cutWords(m.content, words)}</span>
+            <Caret />
+          </p>
+        ) : (
+          <>
+            <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-line text-ink">
+              <WithCitations text={m.content} />
+            </p>
+            <Changes value={m.scoreChanges} />
+          </>
+        )}
       </div>
     </li>
   );
@@ -203,7 +263,10 @@ export function Thread({
   const who = paced.busy ? paced.typing : (speaker ?? null);
   const note = paced.busy ? null : waiting;
   const count =
-    paced.visible.length + (shownReport ? 1 : 0) + (who || note ? 1 : 0);
+    paced.visible.length +
+    (shownReport ? 1 : 0) +
+    (who || note ? 1 : 0) +
+    (paced.streaming?.words ?? 0);
 
   // Follow new messages unless the founder has scrolled up to read
   useEffect(() => {
@@ -221,7 +284,14 @@ export function Thread({
     >
       <ol className="grid gap-5">
         {paced.visible.map((m) => (
-          <Bubble key={m.id} m={m} />
+          <Bubble
+            key={m.id}
+            m={m}
+            words={
+              paced.streaming?.id === m.id ? paced.streaming.words : undefined
+            }
+            onSkip={paced.skip}
+          />
         ))}
         {shownReport && <Verdict report={shownReport} />}
       </ol>

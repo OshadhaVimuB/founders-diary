@@ -1,7 +1,7 @@
 // Scores a run file into a scoreboard. Usage: npx tsx scripts/bench/score.mts out/<file>.json [--nojudge]
 import { readFileSync, writeFileSync } from "node:fs";
-import { embed, cosine } from "../../amplify/shared/embed";
-import { personaFor } from "../../amplify/shared/seats";
+import { embed, cosine } from "../../lib/server/ai/embed";
+import { personaFor } from "../../lib/server/ai/personas";
 import { DIMENSIONS, settleVerdict } from "../../lib/scoring";
 import { golden } from "./golden.mts";
 import { SPEC } from "./spec.mts";

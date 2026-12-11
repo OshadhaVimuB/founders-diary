@@ -80,10 +80,9 @@ export const privacy: Section[] = [
         t: "table",
         head: ["Service", "What it does"],
         rows: [
-          ["Amazon Cognito", "Sign-up, sign-in and sessions"],
-          ["AWS AppSync and Amazon DynamoDB", "Store your profile, entries, meetings and reports"],
-          ["Amazon S3", "Store the original files you upload"],
-          ["AWS Lambda", "Runs the board meeting"],
+          ["AWS Amplify", "Hosts the app, signs you in, and runs the board meeting"],
+          ["Amplify's managed PostgreSQL (Amazon Aurora)", "Stores your profile, entries, meetings, reports and memory"],
+          ["Amazon S3", "Stores the original files you upload"],
           ["Amazon Bedrock", "Runs the AI models that write reviews and reports, and creates embeddings for memory"],
         ],
       },
@@ -423,10 +422,11 @@ export const security: Section[] = [
       {
         t: "ul",
         items: [
-          "Runs on AWS managed services: Cognito for sign-in, AppSync and DynamoDB for data, S3 for files, Lambda for meetings.",
+          "Runs on AWS Amplify: managed hosting with a web application firewall, Amplify sign-in, and a managed PostgreSQL database. Files live in Amazon S3.",
           "Data is encrypted in transit with TLS and at rest by the underlying AWS services.",
-          "Permissions follow least privilege: the meeting runner can call only the AI models it needs.",
-          "Passwords are handled and hashed by Cognito. We never see or store them in plain text.",
+          "Every table uses row level security, so each account can only ever read and change its own rows.",
+          "Permissions follow least privilege: the app's server code can reach only its own database, file bucket and AI models.",
+          "Passwords are handled and hashed by Amplify sign-in. We never see or store them in plain text. Every account confirms its email address before it can sign in.",
         ],
       },
     ],
