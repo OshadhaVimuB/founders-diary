@@ -57,3 +57,6 @@ PRODUCT.md
 DESIGN.md
 /docs/
 /scripts/bench/out/
+
+.secrets/
+/amplify.local.json

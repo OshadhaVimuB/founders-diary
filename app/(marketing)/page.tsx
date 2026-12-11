@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
+import { AuthCallback } from "@/components/auth/auth-callback";
 import { absolute } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { Hero } from "@/components/landing/hero";
@@ -68,6 +69,7 @@ export default function HomePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
+      <AuthCallback />
       <Hero />
       <IdeaMarquee />
       <Catches />

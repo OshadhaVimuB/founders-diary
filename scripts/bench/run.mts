@@ -1,16 +1,16 @@
 // Offline board meeting: real prompts and schemas, no database. Usage:
 // npx tsx scripts/bench/run.mts --label baseline --reps 3 [--only M1-dockhand,K1-picksai] [--strict balanced]
 import { mkdirSync, writeFileSync } from "node:fs";
-import { chairProblems, repeatedLine, reviewProblems } from "../../amplify/functions/orchestrator/quality";
+import { chairProblems, repeatedLine, reviewProblems } from "../../lib/server/ai/quality";
 import {
   briefJsonSchema, briefSystem, briefUser, briefZ, chairFixNote, criticJsonSchema, criticSystem, criticUser, criticZ,
   formatBrief, reviewNotes, reviseNote,
   chairJsonSchema, chairSeatLine, chairSystem, chairUser, chairZ, debateSteps,
   reviewJsonSchema, reviewUser, reviewZ, seatSystem, turnJsonSchema, turnUser, turnZ,
   voteJsonSchema, voteUser, voteZ,
-} from "../../amplify/functions/orchestrator/prompts";
-import { linedProposal, looksLikeInjection, verifyEvidence } from "../../amplify/functions/orchestrator/evidence";
-import { inLane, laneScores, personaFor } from "../../amplify/shared/seats";
+} from "../../lib/server/ai/prompts";
+import { linedProposal, looksLikeInjection, verifyEvidence } from "../../lib/server/ai/evidence";
+import { inLane, laneScores, personaFor } from "../../lib/server/ai/personas";
 import { seatsForCategory } from "../../lib/board/seating";
 import { boardScores, clampScore, findDisagreements, overallScore, seatAverage, type Scores } from "../../lib/scoring";
 import { golden } from "./golden.mts";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn } from "@/components/landing/ui";
-import type { FounderProfile } from "@/lib/amplify/data";
+import type { FounderProfile } from "@/lib/db/models";
 import { createCard } from "@/lib/profile/api";
 
 // Drafts a Founder Card for a profile saved without one

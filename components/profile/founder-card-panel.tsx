@@ -1,4 +1,4 @@
-import type { FounderCard, FounderProfile } from "@/lib/amplify/data";
+import type { FounderCard, FounderProfile } from "@/lib/db/models";
 import { DraftCardButton } from "./draft-card-button";
 
 const statOrder = [

@@ -1,5 +1,5 @@
-import { callTool, extractJson, newUsage, type Usage } from "../../amplify/shared/converse";
-import { MODELS } from "../../amplify/shared/models";
+import { callTool, extractJson, newUsage, type Usage } from "../../lib/server/ai/converse";
+import { MODELS } from "../../lib/server/ai/models";
 import type { z } from "zod";
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
 

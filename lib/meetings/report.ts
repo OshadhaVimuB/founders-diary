@@ -1,12 +1,11 @@
-import { client } from "@/lib/amplify/data";
-import type { Schema } from "@/amplify/data/resource";
+import { backend, check } from "@/lib/backend/client";
+import { fromRow, fromRows } from "@/lib/db/models";
+import type { Finding, SeatReview, Vote } from "@/lib/db/models";
 import { parseJson, type Entry, type Version } from "@/lib/entries/api";
-import { check, listAll, type Meeting, type Report } from "./api";
+import type { Meeting, Report } from "./api";
 import type { Dimension } from "@/lib/scoring";
 
-export type Finding = Schema["Finding"]["type"];
-export type SeatReview = Schema["SeatReview"]["type"];
-export type Vote = Schema["Vote"]["type"];
+export type { Finding, SeatReview, Vote };
 
 export type Evidence = { lineId: string; quote: string; verified: boolean };
 export type Line = { id: string; text: string };
@@ -54,50 +53,43 @@ export const parseDims = (v: unknown) =>
 export async function loadReportData(
   meetingId: string,
 ): Promise<ReportData | null> {
-  const meeting = check(await client.models.Meeting.get({ id: meetingId }));
-  if (!meeting) return null;
-  const [reports, reviews, votes, notes] = await Promise.all([
-    listAll((nextToken) =>
-      client.models.BoardReport.list({
-        filter: { meetingId: { eq: meetingId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.SeatReview.list({
-        filter: { meetingId: { eq: meetingId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.Vote.list({
-        filter: { meetingId: { eq: meetingId } },
-        nextToken,
-      }),
-    ),
-    listAll((nextToken) =>
-      client.models.DebateMessage.list({
-        filter: { meetingId: { eq: meetingId }, kind: { eq: "memory" } },
-        nextToken,
-      }),
-    ),
+  const db = backend();
+  const m = check(
+    await db.from("meetings").select("*").eq("id", meetingId).maybeSingle(),
+  );
+  if (!m) return null;
+  const meeting = fromRow<Meeting>(m);
+  const [reports, reviews, votes, notes, v] = await Promise.all([
+    db.from("board_reports").select("*").eq("meeting_id", meetingId).limit(1),
+    db.from("seat_reviews").select("*").eq("meeting_id", meetingId),
+    db.from("votes").select("*").eq("meeting_id", meetingId),
+    db
+      .from("debate_messages")
+      .select("content")
+      .eq("meeting_id", meetingId)
+      .eq("kind", "memory")
+      .order("seq"),
+    db.from("proposal_versions").select("*").eq("id", meeting.versionId).maybeSingle(),
   ]);
-  const report = reports[0];
+  const report = fromRows<Report>(check(reports))[0];
   if (!report) return null;
-  const [findings, version] = await Promise.all([
-    listAll((nextToken) =>
-      client.models.Finding.list({
-        filter: { reportId: { eq: report.id } },
-        nextToken,
-      }),
-    ),
-    client.models.ProposalVersion.get({ id: meeting.versionId }).then(check),
+  const versionRow = check(v);
+  const version = versionRow ? fromRow<Version>(versionRow) : null;
+  const [findings, e] = await Promise.all([
+    db.from("findings").select("*").eq("report_id", report.id),
+    version
+      ? db.from("entries").select("*").eq("id", version.entryId).maybeSingle()
+      : Promise.resolve(null),
   ]);
-  const entry = version
-    ? await client.models.Entry.get({ id: version.entryId }).then(check)
-    : null;
-  const memory = notes
-    .sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0))
-    .map((n) => n.content);
-  return { meeting, report, entry, version, reviews, votes, findings, memory };
+  const entryRow = e ? check(e) : null;
+  return {
+    meeting,
+    report,
+    entry: entryRow ? fromRow<Entry>(entryRow) : null,
+    version,
+    reviews: fromRows<SeatReview>(check(reviews)),
+    votes: fromRows<Vote>(check(votes)),
+    findings: fromRows<Finding>(check(findings)),
+    memory: check(notes).map((n) => n.content),
+  };
 }

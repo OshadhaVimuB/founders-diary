@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { signOut } from "aws-amplify/auth";
+import { backend } from "@/lib/backend/client";
 import { useTheme } from "next-themes";
 import {
   ChevronsUpDown,
@@ -97,7 +97,7 @@ export function AccountMenu({
           <DropdownMenu.Item
             className={cn(item)}
             onSelect={async () => {
-              await signOut();
+              await backend().auth.signOut();
               resetAccount();
               router.replace("/");
             }}

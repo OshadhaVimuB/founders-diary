@@ -1,15 +1,10 @@
-import { remove, uploadData } from "aws-amplify/storage";
-import { client } from "@/lib/amplify/data";
-import type { Schema } from "@/amplify/data/resource";
+import { api, backend, check } from "@/lib/backend/client";
+import { fromRow, fromRows, toRow } from "@/lib/db/models";
+import type { BoardConfig, Entry, Strictness, Version } from "@/lib/db/models";
 import { buildProfileContext } from "@/lib/prompts/profile-context";
 import { loadProfile, toInput } from "@/lib/profile/api";
-import { deleteMeetingData } from "@/lib/meetings/api";
-import { deleteDerived } from "@/lib/diary/derived";
 
-export type Entry = Schema["Entry"]["type"];
-export type Version = Schema["ProposalVersion"]["type"];
-export type BoardConfig = Schema["BoardConfig"]["type"];
-export type Strictness = NonNullable<BoardConfig["strictness"]>;
+export type { BoardConfig, Entry, Strictness, Version };
 
 export type Gap = {
   id: string;
@@ -41,12 +36,7 @@ export type NewEntry = {
   context: Context;
 };
 
-function check<T>(res: { data: T; errors?: readonly { message: string }[] }) {
-  if (res.errors?.length) throw new Error(res.errors[0].message);
-  return res.data;
-}
-
-// AWSJSON can arrive as a string, or a string of a string; unwrap both
+// jsonb arrives parsed; older values may be a string, or a string of a string
 export function parseJson<T>(v: unknown, fallback: T): T {
   let out: unknown = v ?? fallback;
   try {
@@ -72,10 +62,10 @@ const contextLine = (c: Context) =>
 // Category guess from the opening of the proposal; null when unsure
 export async function classify(text: string): Promise<string | null> {
   try {
-    const res = await client.mutations.classifyProposal({
+    const res = await api<{ category: string | null }>("/api/intake/classify", {
       text: text.slice(0, 6000),
     });
-    return res.data ?? null;
+    return res.category ?? null;
   } catch {
     return null;
   }
@@ -84,7 +74,12 @@ export async function classify(text: string): Promise<string | null> {
 // Runs intake for a version and stores sections, summary and gaps on it
 export async function runIntake(entry: Entry, version: Version) {
   const { profile } = await loadProfile().catch(() => ({ profile: null }));
-  const res = await client.mutations.runIntake({
+  const out = await api<{
+    sections: unknown;
+    wordCount: number;
+    summary: string | null;
+    gaps: Gap[];
+  }>("/api/intake/run", {
     text: version.extractedText ?? "",
     title: entry.title,
     category: entry.category ?? "other",
@@ -94,16 +89,18 @@ export async function runIntake(entry: Entry, version: Version) {
     }),
     profile: profile ? buildProfileContext(toInput(profile)) : undefined,
   });
-  const out = check(res);
-  if (!out) throw new Error("Intake returned nothing");
   check(
-    await client.models.ProposalVersion.update({
-      id: version.id,
-      sections: out.sections,
-      wordCount: out.wordCount,
-      summary: out.summary,
-      gaps: JSON.stringify(out.gaps ?? []),
-    }),
+    await backend()
+      .from("proposal_versions")
+      .update(
+        toRow({
+          sections: out.sections,
+          wordCount: out.wordCount,
+          summary: out.summary,
+          gaps: out.gaps ?? [],
+        }),
+      )
+      .eq("id", version.id),
   );
 }
 
@@ -116,8 +113,29 @@ export const emptyContext: Context = {
   reviewGoal: "",
 };
 
-const safeName = (name: string) =>
-  name.replace(/[^\w.-]+/g, "-").slice(-80) || "proposal";
+// Uploads the original file to S3 through a presigned URL; returns its key
+export async function uploadFile(entryId: string, file: File, versionNumber = 1) {
+  const { url, key } = await api<{ url: string; key: string }>("/api/uploads", {
+    entryId,
+    versionNumber,
+    fileName: file.name,
+    contentType: file.type || "application/octet-stream",
+    size: file.size,
+  });
+  const res = await fetch(url, {
+    method: "PUT",
+    body: file,
+    headers: { "content-type": file.type || "application/octet-stream" },
+  });
+  if (!res.ok) throw new Error("The file upload failed");
+  return key;
+}
+
+// A short-lived link to download the original upload
+export async function fileUrl(key: string) {
+  const { url } = await api<{ url: string }>("/api/uploads/download", { key });
+  return url;
+}
 
 // Creates the entry, stores the file, then runs intake; returns the entry id
 export async function createEntry(
@@ -125,56 +143,66 @@ export async function createEntry(
   onStep: (step: string) => void,
 ): Promise<{ id: string; intakeFailed: boolean }> {
   onStep("Saving your entry");
-  const entry = check(
-    await client.models.Entry.create({
-      title: input.title.trim(),
-      category: input.category,
-      stage: input.context.stage || null,
-      contextForm: JSON.stringify(input.context),
-      status: "gapCheck",
-    }),
+  const db = backend();
+  const entry = fromRow<Entry>(
+    check(
+      await db
+        .from("entries")
+        .insert(
+          toRow({
+            title: input.title.trim(),
+            category: input.category,
+            stage: input.context.stage || null,
+            contextForm: input.context,
+            status: "gapCheck",
+          }),
+        )
+        .select()
+        .single(),
+    ),
   );
-  if (!entry) throw new Error("Could not create the entry");
 
   let s3Key: string | null = null;
   if (input.source.type === "upload") {
     onStep("Uploading your file");
-    const file = input.source.file;
-    const res = await uploadData({
-      path: ({ identityId }) =>
-        `proposals/${identityId}/${entry.id}/v1-${safeName(file.name)}`,
-      data: file,
-      options: { contentType: file.type || undefined },
-    }).result;
-    s3Key = res.path;
+    s3Key = await uploadFile(entry.id, input.source.file);
   }
 
-  const version = check(
-    await client.models.ProposalVersion.create({
-      entryId: entry.id,
+  const version = fromRow<Version>(
+    check(
+      await db
+        .from("proposal_versions")
+        .insert(
+          toRow({
+            entryId: entry.id,
       versionNumber: 1,
       sourceType: input.source.type,
       s3Key,
       fileName: input.source.type === "upload" ? input.source.file.name : null,
       richText: input.source.type === "text" ? input.source.html : null,
       extractedText: input.source.text,
-      wordCount: input.source.text.split(/\s+/).filter(Boolean).length,
-    }),
+            wordCount: input.source.text.split(/\s+/).filter(Boolean).length,
+          }),
+        )
+        .select()
+        .single(),
+    ),
   );
-  if (!version) throw new Error("Could not save the proposal");
 
   check(
-    await client.models.BoardConfig.create({
-      entryId: entry.id,
-      seats: input.seats,
-      strictness: input.strictness,
-    }),
+    await db.from("board_configs").insert(
+      toRow({
+        entryId: entry.id,
+        seats: input.seats,
+        strictness: input.strictness,
+      }),
+    ),
   );
   check(
-    await client.models.Entry.update({
-      id: entry.id,
-      currentVersionId: version.id,
-    }),
+    await db
+      .from("entries")
+      .update({ current_version_id: version.id })
+      .eq("id", entry.id),
   );
 
   onStep("The board is checking for gaps");
@@ -187,29 +215,38 @@ export async function createEntry(
 }
 
 export async function listEntries(): Promise<Entry[]> {
-  const items = check(await client.models.Entry.list({ limit: 200 }));
-  return [...items].sort((a, b) =>
-    (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
+  const rows = check(
+    await backend()
+      .from("entries")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(200),
   );
+  return fromRows<Entry>(rows);
 }
 
 export async function loadEntry(id: string) {
-  const entry = check(await client.models.Entry.get({ id }));
-  if (!entry) return null;
-  const [versions, configs] = await Promise.all([
-    client.models.ProposalVersion.list({ filter: { entryId: { eq: id } } }),
-    client.models.BoardConfig.list({ filter: { entryId: { eq: id } } }),
+  const db = backend();
+  const [e, versions, configs] = await Promise.all([
+    db.from("entries").select("*").eq("id", id).maybeSingle(),
+    db
+      .from("proposal_versions")
+      .select("*")
+      .eq("entry_id", id)
+      .order("version_number"),
+    db.from("board_configs").select("*").eq("entry_id", id),
   ]);
-  const all = check(versions);
+  const row = check(e);
+  if (!row) return null;
+  const entry = fromRow<Entry>(row);
+  const all = fromRows<Version>(check(versions));
   const version =
-    all.find((v) => v.id === entry.currentVersionId) ??
-    [...all].sort((a, b) => b.versionNumber - a.versionNumber)[0] ??
-    null;
+    all.find((v) => v.id === entry.currentVersionId) ?? all.at(-1) ?? null;
   return {
     entry,
     version,
-    versions: [...all].sort((a, b) => a.versionNumber - b.versionNumber),
-    config: check(configs)[0] ?? null,
+    versions: all,
+    config: fromRows<BoardConfig>(check(configs))[0] ?? null,
   };
 }
 
@@ -220,35 +257,13 @@ export async function saveGaps(
   gaps: Gap[],
   finish: boolean,
 ) {
-  check(
-    await client.models.ProposalVersion.update({
-      id: version.id,
-      gaps: JSON.stringify(gaps),
-    }),
-  );
+  const db = backend();
+  check(await db.from("proposal_versions").update({ gaps }).eq("id", version.id));
   if (finish)
-    check(await client.models.Entry.update({ id: entry.id, status: "ready" }));
+    check(await db.from("entries").update({ status: "ready" }).eq("id", entry.id));
 }
 
-// Deletes the entry, its versions, meetings, board config and stored files
+// Deletes the entry; its versions, meetings, memory and files go with it
 export async function deleteEntry(id: string) {
-  const [versions, configs] = await Promise.all([
-    client.models.ProposalVersion.list({ filter: { entryId: { eq: id } } }),
-    client.models.BoardConfig.list({ filter: { entryId: { eq: id } } }),
-  ]);
-  const vs = check(versions);
-  await Promise.all(vs.map((v) => deleteMeetingData(v.id)));
-  await deleteDerived(id);
-  await Promise.all(
-    vs
-      .filter((v) => v.s3Key)
-      .map((v) => remove({ path: v.s3Key! }).catch(() => undefined)),
-  );
-  await Promise.all([
-    ...vs.map((v) => client.models.ProposalVersion.delete({ id: v.id })),
-    ...check(configs).map((c) =>
-      client.models.BoardConfig.delete({ id: c.id }),
-    ),
-  ]);
-  check(await client.models.Entry.delete({ id }));
+  await api("/api/entries/delete", { id });
 }

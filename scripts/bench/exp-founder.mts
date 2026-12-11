@@ -1,9 +1,9 @@
 // Founder reply handling: a specific answer should raise scores, a vague one should not.
 // Usage: npx tsx scripts/bench/exp-founder.mts --label baseline
 import { writeFileSync } from "node:fs";
-import { founderReplyTask, seatSystem, turnJsonSchema, turnUser, turnZ } from "../../amplify/functions/orchestrator/prompts";
-import { linedProposal } from "../../amplify/functions/orchestrator/evidence";
-import { personaFor } from "../../amplify/shared/seats";
+import { founderReplyTask, seatSystem, turnJsonSchema, turnUser, turnZ } from "../../lib/server/ai/prompts";
+import { linedProposal } from "../../lib/server/ai/evidence";
+import { personaFor } from "../../lib/server/ai/personas";
 import { seatsForCategory } from "../../lib/board/seating";
 import { golden } from "./golden.mts";
 import { SEAT_MODEL, pool, structured } from "./lib.mts";
@@ -30,7 +30,7 @@ await pool(CASES, 2, async (c) => {
   const brief = `Proposal title: ${g.title}\nCategory: ${g.category}\nContext form: ${g.context}`;
   const sys = (seatId: string) => seatSystem({ seatId, strictness: "balanced", profile: "Name: Sam", brief, injection: false, learnedRules: [], memories: [], commitments: [] });
   // Fresh reviews, so scores are the seat's own
-  const { reviewZ, reviewJsonSchema, reviewUser } = await import("../../amplify/functions/orchestrator/prompts");
+  const { reviewZ, reviewJsonSchema, reviewUser } = await import("../../lib/server/ai/prompts");
   const seats = await Promise.all(seatIds.map(async (seat) => {
     const { data } = await structured("review", reviewZ, { modelId: SEAT_MODEL, system: sys(seat), name: "seat_review", schema: reviewJsonSchema, maxTokens: 2600, temperature: 0.4, user: reviewUser(lined) });
     return { seat, review: data };
