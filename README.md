@@ -29,7 +29,9 @@ For local file uploads and AI calls, put `BUCKET_NAME`, `BUCKET_REGION`, `BEDROC
 
 ## Deploy
 
-```bash
-aws amplifygen3 deploy                 # preview
-aws amplifygen3 deploy -e production   # production
-```
+Deploys run from GitHub through the Amplify Gen 3 Git connection:
+
+- A push to `main` deploys **production** (foundersdiary.tech).
+- A push to any other branch, or a pull request, deploys **preview**.
+
+A manual deploy from your machine still works: `aws amplifygen3 deploy` (preview) or `aws amplifygen3 deploy -e production`.
