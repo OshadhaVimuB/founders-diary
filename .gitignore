@@ -48,7 +48,11 @@ amplifyconfiguration*
 
 
 # local AI tooling, skills and planning docs
-.claude/
+.claude/*
+# The AWS Agent Toolkit's Amplify skill is shared with the repo
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/aws-amplify/
 .impeccable/
 .agents/
 AGENTS.md
