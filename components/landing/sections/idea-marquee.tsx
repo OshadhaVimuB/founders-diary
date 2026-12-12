@@ -21,7 +21,7 @@ export function IdeaMarquee() {
   return (
     <section
       aria-labelledby="ideas-title"
-      className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:py-16"
+      className="mx-auto w-full max-w-[1240px] px-5 py-12 sm:py-16"
     >
       <h2 id="ideas-title" className="text-center text-[15px] text-ink-soft">
         Sample ideas founders bring to the board

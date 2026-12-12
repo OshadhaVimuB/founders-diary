@@ -10,7 +10,7 @@ export function FounderCards() {
     <section
       id="founder-card"
       aria-labelledby="card-title"
-      className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-20"
+      className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-20"
     >
       <div className="rounded-[20px] border border-border bg-card p-2 sm:p-3">
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">

@@ -61,7 +61,7 @@ export default function PricingPage() {
           </p>
         </div>
 
-        <ul className="relative mx-auto mt-14 grid max-w-[1120px] gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="relative mx-auto mt-14 grid max-w-[1200px] gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {tiers.map((t, i) => (
             <li
               key={t.name}
@@ -117,7 +117,7 @@ export default function PricingPage() {
             </li>
           ))}
         </ul>
-        <p className="relative mx-auto mt-6 max-w-[1120px] text-[13px] text-ink-soft">
+        <p className="relative mx-auto mt-6 max-w-[1200px] text-[13px] text-ink-soft">
           {site.disclaimer}
         </p>
       </section>
@@ -125,7 +125,7 @@ export default function PricingPage() {
       <section
         id="compare"
         aria-labelledby="compare-title"
-        className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-20"
+        className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-20"
       >
         <h2
           id="compare-title"
@@ -187,7 +187,7 @@ export default function PricingPage() {
       <section
         id="faq"
         aria-labelledby="faq-title"
-        className="mx-auto grid w-full max-w-[1120px] gap-10 px-5 py-16 sm:py-20 lg:grid-cols-[1fr_1.4fr]"
+        className="mx-auto grid w-full max-w-[1240px] gap-10 px-5 py-16 sm:py-20 lg:grid-cols-[1fr_1.4fr]"
       >
         <div>
           <h2

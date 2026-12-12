@@ -39,7 +39,7 @@ export function ProductSection({
       data-product-section
       data-label={eyebrow}
       aria-labelledby={`${id}-title`}
-      className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-20"
+      className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-20"
     >
       <SectionIntro
         id={`${id}-title`}

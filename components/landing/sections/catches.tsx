@@ -51,7 +51,7 @@ export function Catches() {
   return (
     <section
       aria-labelledby="catches-title"
-      className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-24"
+      className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-24"
     >
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <h2 id="catches-title" className="home-h2 text-ink">

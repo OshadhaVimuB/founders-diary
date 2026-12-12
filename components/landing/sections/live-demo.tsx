@@ -203,7 +203,7 @@ export function LiveDemo() {
     <section
       id="demo"
       aria-labelledby="demo-title"
-      className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-20"
+      className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-20"
     >
       <SectionIntro
         id="demo-title"
