@@ -64,7 +64,7 @@ export function Pillars() {
     <section
       id="how-it-works"
       aria-labelledby="pillars-title"
-      className="mx-auto w-full max-w-[1120px] px-5 py-16 sm:py-24"
+      className="mx-auto w-full max-w-[1240px] px-5 py-16 sm:py-24"
     >
       <h2 id="pillars-title" className="home-h2 max-w-[640px] text-ink">
         One board that sees every angle of your idea

@@ -27,7 +27,7 @@ export function TwoUp() {
   return (
     <section
       aria-label="Who it's for and pricing"
-      className="mx-auto grid w-full max-w-[1120px] gap-3 px-5 py-16 sm:py-20 lg:grid-cols-2"
+      className="mx-auto grid w-full max-w-[1240px] gap-3 px-5 py-16 sm:py-20 lg:grid-cols-2"
     >
       <div className="flex flex-col rounded-[20px] border border-border bg-paper-deep p-7 sm:p-9">
         <h2 className="home-h2 text-ink">

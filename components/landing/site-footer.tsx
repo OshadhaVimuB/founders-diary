@@ -46,7 +46,7 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="bg-[#0c0c0c] text-[#f5f5f5]">
-      <div className="mx-auto max-w-[1328px] px-5 pt-16 pb-8 sm:px-12">
+      <div className="mx-auto max-w-[1240px] px-5 pt-16 pb-8">
         <div className="grid gap-12 lg:grid-cols-[1fr_2.4fr]">
           <div>
             <Logo />
