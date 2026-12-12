@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { backend } from "@/lib/backend/client";
+import { signOutAndLeave } from "@/lib/auth/session";
 import { Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn } from "@/components/landing/ui";
@@ -112,11 +112,7 @@ export function OnboardingFlow() {
         <Logo className="text-ink" />
         <button
           type="button"
-          onClick={async () => {
-            await backend().auth.signOut();
-            resetAccount();
-            router.replace("/");
-          }}
+          onClick={() => signOutAndLeave()}
           className="rounded-lg px-2 py-1.5 text-[14px] text-ink-soft hover:text-ink"
         >
           Sign out

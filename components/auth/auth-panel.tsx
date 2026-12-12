@@ -2,10 +2,11 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2, Mail } from "lucide-react";
 import { backend } from "@/lib/backend/client";
 import { safeNext } from "@/lib/auth/redirect";
+import { goTo, notifyAuthChanged } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 type Mode = "signIn" | "signUp";
@@ -14,14 +15,15 @@ type Step = Mode | "verify" | "forgot" | "forgotSent" | "done";
 const copy: Record<Step, { title: string; text: string }> = {
   signIn: { title: "Welcome back", text: "Your board remembers where you left off." },
   signUp: { title: "Get your board", text: "Free during beta. Seven seats, ready when you are." },
-  verify: { title: "Check your email", text: "We sent you a link to confirm your address. It can take a minute." },
+  verify: { title: "Check your email", text: "We sent you a link to confirm your address. It can take a minute, so check spam too." },
   forgot: { title: "Reset your password", text: "Enter your email and we will send you a link." },
   forgotSent: { title: "Check your email", text: "If there is an account for that address, a reset link is on its way." },
   done: { title: "Signing you in", text: "Taking you to your board." },
 };
 
 // Plain sentences for the backend's error codes
-function message(code?: string, fallback?: string) {
+function message(code?: string, fallback?: string, status?: number) {
+  if (status === 0) return "Can't reach the server. Check your connection and try again.";
   switch (code) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "That email and password don't match.";
@@ -31,7 +33,9 @@ function message(code?: string, fallback?: string) {
     case "PASSWORD_TOO_SHORT":
       return "Use at least 8 characters for your password.";
     case "EMAIL_NOT_VERIFIED":
-      return "Confirm your email first. Open the link we sent you, or send a new one.";
+      return "Confirm your email first. We just sent you a new link.";
+    case "over_request_rate_limit":
+      return "Too many tries. Wait a minute and try again.";
     default:
       return fallback ?? "Something went wrong. Try again.";
   }
@@ -58,7 +62,6 @@ function Field({
 
 // The site's own sign-in on the Amplify Gen 3 backend
 export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
-  const router = useRouter();
   const params = useSearchParams();
   // New accounts go straight to onboarding unless a page asked for them
   const next = safeNext(params.get("next"), mode === "signUp" ? "/onboarding" : "/dashboard");
@@ -68,27 +71,48 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // The backend sends one email per address a minute and silently skips extras
+  const [cooldown, setCooldown] = useState(0);
+  const expired = params.has("expired");
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   // Already signed in (or back from a link): go straight on
   useEffect(() => {
     let live = true;
+    // The server refused this session: clear it here instead of bouncing back
+    if (expired) {
+      backend()
+        .auth.signOut()
+        .catch(() => undefined)
+        .finally(() => live && setNotice("Your session ended. Log in again."));
+      return () => {
+        live = false;
+      };
+    }
     backend()
       .auth.getSession()
       .then(({ data }) => {
         if (live && data.session) {
           setStep("done");
-          router.replace(next);
+          goTo(next);
         }
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [next, router]);
+  }, [next, expired]);
 
   const run = async (name: string, fn: () => Promise<void>) => {
     setBusy(name);
     setError(null);
+    setNotice(null);
     try {
       await fn();
     } catch (e) {
@@ -100,7 +124,8 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
 
   const finish = () => {
     setStep("done");
-    router.replace(next);
+    notifyAuthChanged();
+    goTo(next);
   };
   const origin = () => window.location.origin;
 
@@ -109,8 +134,12 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
     run("password", async () => {
       const { error: err } = await backend().auth.signIn.email({ email, password });
       if (err) {
-        if (err.code === "EMAIL_NOT_VERIFIED") setStep("verify");
-        throw new Error(message(err.code, err.message));
+        // A refused unverified sign-in already emailed a new link
+        if (err.code === "EMAIL_NOT_VERIFIED") {
+          setStep("verify");
+          setCooldown(60);
+        }
+        throw new Error(message(err.code, err.message, err.status));
       }
       finish();
     });
@@ -129,9 +158,12 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
         name: email.split("@")[0],
         callbackURL: `${origin()}${next}`,
       });
-      if (err) throw new Error(message(err.code, err.message));
+      if (err) throw new Error(message(err.code, err.message, err.status));
       if (data?.session) finish();
-      else setStep("verify");
+      else {
+        setStep("verify");
+        setCooldown(60);
+      }
     });
   };
 
@@ -147,7 +179,13 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
 
   const resend = () =>
     run("resend", async () => {
-      await backend().auth.resendVerificationEmail({ email, callbackURL: `${origin()}${next}` });
+      const { error: err } = await backend().auth.resendVerificationEmail({
+        email,
+        callbackURL: `${origin()}${next}`,
+      });
+      if (err) throw new Error(message(err.code, err.message, err.status));
+      setCooldown(60);
+      setNotice("Sent. Use the newest link in your inbox.");
     });
 
   const c = copy[step];
@@ -253,17 +291,30 @@ export function AuthPanel({ mode }: Readonly<{ mode: Mode }>) {
             <Mail className="mx-auto size-8 text-ink-soft" aria-hidden />
             <p className="text-[15px] text-ink">{email}</p>
             {step === "verify" && (
-              <button type="button" disabled={!!busy} onClick={resend} className={secondary}>
+              <button type="button" disabled={!!busy || cooldown > 0} onClick={resend} className={secondary}>
                 {busy === "resend" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                Send the link again
+                {cooldown > 0 ? `Send again in ${cooldown}s` : "Send the link again"}
               </button>
             )}
-            <button type="button" onClick={() => setStep(mode)} className="text-[14px] text-ink-soft hover:text-ink">
-              Use a different email
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setNotice(null);
+                setStep(mode);
+              }}
+              className="text-[14px] text-ink-soft hover:text-ink"
+            >
+              {step === "verify" && mode === "signIn" ? "Back to log in" : "Use a different email"}
             </button>
           </div>
         )}
 
+        {notice && !error && (
+          <p role="status" className="mt-4 text-center text-[14px] text-ink-soft">
+            {notice}
+          </p>
+        )}
         {error && (
           <p role="alert" className={cn("mt-4 text-center text-[14px] text-destructive")}>
             {error}

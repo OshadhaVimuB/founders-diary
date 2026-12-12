@@ -1,20 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { backend } from "@/lib/backend/client";
+import { signOutAndLeave } from "@/lib/auth/session";
 import { btn } from "@/components/landing/ui";
 
 export function SignOutButton() {
-  const router = useRouter();
   return (
-    <button
-      type="button"
-      className={btn.soft}
-      onClick={async () => {
-        await backend().auth.signOut();
-        router.replace("/");
-      }}
-    >
+    <button type="button" className={btn.soft} onClick={() => signOutAndLeave()}>
       Sign out
     </button>
   );

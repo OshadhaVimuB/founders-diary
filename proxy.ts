@@ -16,7 +16,8 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
   if (authPages.has(pathname)) {
-    if (!signedIn) return response;
+    // ?expired: the server refused this cookie, so let the page clear it
+    if (!signedIn || searchParams.has("expired")) return response;
     const next = safeNext(searchParams.get("next"));
     return NextResponse.redirect(new URL(next, request.url));
   }

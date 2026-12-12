@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { backend } from "@/lib/backend/client";
+import { signOutAndLeave } from "@/lib/auth/session";
 import { useTheme } from "next-themes";
 import {
   ChevronsUpDown,
@@ -14,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { initials, resetAccount, useAccount } from "./use-account";
+import { initials, useAccount } from "./use-account";
 
 const item =
   "flex h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-ink outline-none data-[highlighted]:bg-paper";
@@ -23,7 +22,6 @@ const item =
 export function AccountMenu({
   onNavigate,
 }: Readonly<{ onNavigate?: () => void }>) {
-  const router = useRouter();
   const account = useAccount();
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -96,11 +94,7 @@ export function AccountMenu({
           <DropdownMenu.Separator className="my-1.5 h-px bg-border" />
           <DropdownMenu.Item
             className={cn(item)}
-            onSelect={async () => {
-              await backend().auth.signOut();
-              resetAccount();
-              router.replace("/");
-            }}
+            onSelect={() => signOutAndLeave()}
           >
             <LogOut className="size-4 text-ink-soft" aria-hidden />
             Sign out
