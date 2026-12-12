@@ -4,7 +4,8 @@ import { currentUser } from "@/lib/backend/server";
 // Sends founders who have not onboarded yet to onboarding
 export async function RequireProfile() {
   const me = await currentUser();
-  if (!me) redirect("/login");
+  // A cookie the backend no longer accepts: ?expired stops the proxy bouncing back
+  if (!me) redirect("/login?expired=1");
   const { data, error } = await me.db
     .from("founder_profiles")
     .select("onboarding_completed")

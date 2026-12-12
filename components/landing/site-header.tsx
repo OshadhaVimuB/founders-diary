@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { cta } from "@/lib/site";
 import { navItems } from "@/lib/marketing";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useSignedIn } from "@/lib/auth/session";
 import { Logo, LogoMark } from "./logo";
 import { btn } from "./ui";
 
@@ -15,6 +16,7 @@ export function SiteHeader() {
   const [docked, setDocked] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const signedIn = useSignedIn();
 
   // Close the menu, and scroll up when the link is the page already open
   const go = (href: string) => () => {
@@ -69,20 +71,37 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           <ThemeToggle />
-          <Link
-            href={cta.login.href}
-            onClick={go(cta.login.href)}
-            className="hidden h-9 items-center rounded-lg px-3 text-[15px] text-ink-soft transition-colors hover:text-ink sm:inline-flex"
-          >
-            Log in
-          </Link>
-          <Link
-            href={cta.getStarted.href}
-            onClick={go(cta.getStarted.href)}
-            className={cn(btn.dark, "h-9 whitespace-nowrap")}
-          >
-            Start free
-          </Link>
+          {signedIn ? (
+            <Link
+              href="/dashboard"
+              className={cn(btn.dark, "h-9 whitespace-nowrap")}
+            >
+              Dashboard
+            </Link>
+          ) : (
+            // Hidden until the session check settles, so it never flips in view
+            <div
+              className={cn(
+                "flex items-center gap-2",
+                signedIn === null && "invisible",
+              )}
+            >
+              <Link
+                href={cta.login.href}
+                onClick={go(cta.login.href)}
+                className="hidden h-9 items-center rounded-lg px-3 text-[15px] text-ink-soft transition-colors hover:text-ink sm:inline-flex"
+              >
+                Log in
+              </Link>
+              <Link
+                href={cta.getStarted.href}
+                onClick={go(cta.getStarted.href)}
+                className={cn(btn.dark, "h-9 whitespace-nowrap")}
+              >
+                Start free
+              </Link>
+            </div>
+          )}
           <button
             type="button"
             aria-expanded={open}
@@ -113,15 +132,17 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
-            <li>
-              <Link
-                href={cta.login.href}
-                onClick={go(cta.login.href)}
-                className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper-deep"
-              >
-                Log in
-              </Link>
-            </li>
+            {signedIn !== null && (
+              <li>
+                <Link
+                  href={signedIn ? "/dashboard" : cta.login.href}
+                  onClick={go(signedIn ? "/dashboard" : cta.login.href)}
+                  className="block rounded-lg px-3 py-3 text-lg text-ink hover:bg-paper-deep"
+                >
+                  {signedIn ? "Dashboard" : "Log in"}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       )}
